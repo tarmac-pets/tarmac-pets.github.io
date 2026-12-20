@@ -265,6 +265,10 @@ button{font-family:inherit}
 .evchip small{display:block;font:600 13px/1.25 var(--body);color:var(--muted);margin-top:2px}
 .evchip small.ev-mut{color:var(--ev)}
 
+.evbar:empty{display:none}
+.hud-next{flex:1 1 auto;min-width:0;text-align:center;padding-top:8px;font:800 18px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 8px rgba(0,0,0,.6)}
+@media (max-width:480px){.hud-next{font-size:13px;letter-spacing:.04em}}
+
 /* event-only mutations */
 .c-molten{background:radial-gradient(circle at 50% 62%,#ffe08a,#ff7a1a 36%,#8b1a00 76%,#2a0500);box-shadow:inset 0 0 0 2px #ff9a3c,0 0 14px #ff5a1f99}
 .c-blizzard{background:linear-gradient(145deg,#ffffff,#cfeeff 45%,#7fb8e8);box-shadow:inset 0 0 0 2px #fff,0 0 14px #bfe6ff99}
@@ -383,6 +387,7 @@ button{font-family:inherit}
         <canvas id="cv" aria-label="Top-down view of your road and the animals ahead"></canvas>
         <div class="hud">
           <div class="chip"><span id="hudWorld">Park</span><small id="hudDie">d6 luck die</small></div>
+          <div class="hud-next" id="hudNext">Next Event: 00:00</div>
           <div class="chip"><span id="hudProg">0 / 60 m</span><div class="bar"><i id="hudBar"></i></div><small id="hudTank">0 asphalt</small></div>
         </div>
         <div class="hint"><div class="chip" id="hint">Shovel asphalt, then roll the road.</div></div>
@@ -1209,7 +1214,8 @@ function updateEvents(){
   var bar = $('#evBar');
   if(bar){
     var nextIn = Math.ceil(((Math.floor(now/AUTO_EVERY)+1)*AUTO_EVERY - now)/1000);
-    var html = '<div class="evchip next"><span class="ev-ico">\u23F3</span><div><b>Next event</b><small>starts in ' + fmtTime(nextIn) + '</small></div></div>';
+    var html = '', hn = $('#hudNext');
+    if(hn){ var nm = Math.floor(nextIn/60), ns = nextIn % 60; hn.textContent = 'Next Event: ' + (nm < 10 ? '0' : '') + nm + ':' + (ns < 10 ? '0' : '') + ns; }
     evActive.slice().sort(function(a,b){ return a.end - b.end; }).forEach(function(a){
       var e = a.def;
       html += '<div class="evchip" style="--ev:' + e.accent + '"><span class="ev-ico">' + e.icon + '</span><div><b>' + e.n + '</b>' +
