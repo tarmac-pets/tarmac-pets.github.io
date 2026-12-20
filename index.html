@@ -464,15 +464,31 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 import { getAuth, signInAnonymously, signInWithCustomToken, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+/* Bump this string every time you push an update to GitHub */
+const GAME_VERSION = '1.0.0';
+
+/* Paste your Firebase project config here so /global and /announcement work on GitHub Pages */
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCnYokqH3BrPMCc2yJemPfmUAgiRD7pO4I",
+  authDomain: "tarmacpets.firebaseapp.com",
+  projectId: "tarmacpets",
+  storageBucket: "tarmacpets.firebasestorage.app",
+  messagingSenderId: "389193380373",
+  appId: "1:389193380373:web:39c3fccc534ffa6da6d41c",
+  measurementId: "G-VCGHJ0W97F"
+};
+
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'tarmac-pets-default';
 const sessionStartedAt = Date.now();
 let fbApp = null, fbAuth = null, fbDb = null, fbUser = null, cloudEnabled = false;
 let lastSeenCmdId = null;
 
 try {
-  if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-    const firebaseConfig = JSON.parse(__firebase_config);
-    fbApp = initializeApp(firebaseConfig);
+  const rawConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+    ? JSON.parse(__firebase_config)
+    : DEFAULT_FIREBASE_CONFIG;
+  if (rawConfig && rawConfig.apiKey) {
+    fbApp = initializeApp(rawConfig);
     fbAuth = getAuth(fbApp);
     fbDb = getFirestore(fbApp);
     cloudEnabled = true;
@@ -498,6 +514,20 @@ try {
 } catch (e) {
   cloudEnabled = false;
 }
+
+/* Poll version.json on GitHub Pages so older open tabs get the Update Required popup automatically */
+async function checkVersionJson() {
+  try {
+    const res = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.version && String(data.version) !== GAME_VERSION && window.__tarmacShowUpdate) {
+      window.__tarmacShowUpdate('ver-' + data.version, data.message || 'Update Required. Please refresh your page.');
+    }
+  } catch (e) {}
+}
+setTimeout(checkVersionJson, 5000);
+setInterval(checkVersionJson, 60000);
 
 function listenGlobalChannel() {
   if (!fbDb || !fbUser) return;
