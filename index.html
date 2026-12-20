@@ -370,7 +370,7 @@ button{font-family:inherit}
   <div class="admin-box" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
     <div id="adminPinGate">
       <div class="admin-title" id="adminTitle">Admin PIN required</div>
-      <div class="admin-pin-note">Enter the 7-digit PIN to unlock the command bar.</div>
+      <div class="admin-pin-note">Enter the 7-digit PIN or one-time OTP to unlock the command bar.</div>
       <input class="admin-input" id="adminPinInput" type="password" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Enter PIN">
       <div class="admin-err" id="adminPinErr"></div>
       <div class="admin-foot">Ctrl + / to toggle · Enter to unlock · Esc to close</div>
@@ -381,7 +381,7 @@ button{font-family:inherit}
       <div class="admin-help">
         <code>/addasphalt</code><code>/setasphalt</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code>
       </div>
-      <div class="admin-foot">Ctrl + / opens this bar · Enter runs a command · Esc closes · Admin levels ignore normal upgrade caps.</div>
+      <div class="admin-foot">Ctrl + / opens this bar · Enter runs a command · Esc closes · OTP unlocks 1 command and resets on close.</div>
     </div>
   </div>
 </div>
@@ -1563,7 +1563,9 @@ function endRun(){
 
 /* ================= admin command bar (Ctrl + /) ================= */
 var ADMIN_PIN = '0802310';
+var ADMIN_OTP = '231001';
 var adminUnlocked = false;
+var adminOtpSession = false;
 var adminOverlay = $('#adminOverlay'), adminPinGate = $('#adminPinGate'), adminCmdPanel = $('#adminCmdPanel');
 var adminPinInput = $('#adminPinInput'), adminPinErr = $('#adminPinErr'), adminInput = $('#adminInput');
 var ADMIN_LEVELS = {shovellevel:'shovel',helpercrewlevel:'crew',widerroadlevel:'width',fasterpaverlevel:'speed',loadeddicelevel:'dice',biggerpenlevel:'pen',boostspeedlevel:'boost',boostspeed:'boost',staminalevel:'stamina',traininglevel:'train'};
@@ -1575,7 +1577,7 @@ function showAdminPanel(){
 }
 function openAdmin(){
   adminOverlay.hidden = false;
-  if(adminUnlocked){
+  if(adminUnlocked || adminOtpSession){
     showAdminPanel();
   } else {
     adminPinGate.hidden = false;
@@ -1585,7 +1587,11 @@ function openAdmin(){
     setTimeout(function(){ adminPinInput.focus(); }, 0);
   }
 }
-function closeAdmin(){ adminOverlay.hidden = true; adminPinErr.textContent = ''; }
+function closeAdmin(){
+  adminOverlay.hidden = true;
+  adminPinErr.textContent = '';
+  adminOtpSession = false;
+}
 function runAdminCommand(raw){
   var bits=String(raw||'').trim().split(/\s+/), cmd=(bits.shift()||'').replace(/^\//,'').toLowerCase();
   if(!cmd) return;
@@ -1623,12 +1629,18 @@ function runAdminCommand(raw){
 adminPinInput.addEventListener('keydown',function(e){
   if(e.key==='Enter'){
     e.preventDefault();
-    if(adminPinInput.value.trim() === ADMIN_PIN){
+    var code = adminPinInput.value.trim();
+    if(code === ADMIN_PIN){
       adminUnlocked = true;
+      adminOtpSession = false;
+      adminPinErr.textContent = '';
+      showAdminPanel();
+    } else if(code === ADMIN_OTP){
+      adminOtpSession = true;
       adminPinErr.textContent = '';
       showAdminPanel();
     } else {
-      adminPinErr.textContent = 'Incorrect PIN.';
+      adminPinErr.textContent = 'Incorrect PIN or OTP.';
       adminPinInput.select();
     }
   } else if(e.key==='Escape'){
@@ -1638,7 +1650,14 @@ adminPinInput.addEventListener('keydown',function(e){
   e.stopPropagation();
 });
 adminInput.addEventListener('keydown',function(e){
-  if(e.key==='Enter'){ e.preventDefault(); var command=adminInput.value; runAdminCommand(command); closeAdmin(); }
+  if(e.key==='Enter'){
+    e.preventDefault();
+    var command = adminInput.value;
+    var wasOtp = adminOtpSession && !adminUnlocked;
+    runAdminCommand(command);
+    if(wasOtp) adminOtpSession = false;
+    closeAdmin();
+  }
   else if(e.key==='Escape'){ e.preventDefault(); closeAdmin(); }
   e.stopPropagation();
 });
