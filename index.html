@@ -46,6 +46,13 @@ button{font-family:inherit}
 .copperchip{display:flex;flex-direction:column;justify-content:center;align-items:center;margin:3px;padding:4px 16px;border-radius:10px;background:linear-gradient(120deg,#472410,#2b1508);border:2px solid #e69b70aa;box-shadow:0 0 16px #d9770633}
 .copperchip small{font:600 12px var(--display);letter-spacing:.16em;text-transform:uppercase;color:#f3c4a6}
 .copperchip b{font:800 28px/1 var(--display);color:#fbbf24;text-shadow:0 0 10px #d9770666}
+.pawsign{display:flex;align-items:baseline;gap:12px;background:#0f3d3e;color:#e6fffa;border:3px solid #99f6e4;border-radius:10px;box-shadow:0 0 0 3px #0f3d3e,0 0 18px #2dd4bf33;padding:6px 18px 8px;margin:3px}
+.pawsign .sign-label{color:#99f6e4}
+.pawsign .sign-num{color:#5eead4;text-shadow:0 0 10px #14b8a666}
+.asphaltchip{display:flex;flex-direction:column;justify-content:center;align-items:center;margin:3px;padding:4px 16px;border-radius:10px;background:var(--sign);border:2px solid var(--signline);box-shadow:0 0 0 2px var(--sign)}
+.asphaltchip small{font:600 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--signline)}
+.asphaltchip b{font:800 28px/1 var(--display);color:var(--signline)}
+.asphaltchip .chip-rate{font:600 12px var(--display);color:var(--signline);opacity:.85;margin-top:2px}
 .acct-btn{display:flex;flex-direction:column;justify-content:center;align-items:center;margin:3px;padding:4px 14px;border-radius:10px;background:var(--panel2);border:2px solid var(--line);color:var(--fg);cursor:pointer;transition:border-color .15s,filter .15s}
 .acct-btn:hover{border-color:var(--paint);filter:brightness(1.1)}
 .acct-btn small{font:600 11px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -370,12 +377,17 @@ button{font-family:inherit}
         <small>Save</small>
         <b id="acctLabel">Account</b>
       </button>
+      <div class="asphaltchip" aria-live="off" title="Current road material used to roll forward.">
+        <small id="fuelLabel">Asphalt</small>
+        <b id="asphalt">0</b>
+        <span class="chip-rate" id="rate">+0/s</span>
+      </div>
       <div class="copperchip" title="Collected from copper drops scattered along each world (up to 5 per world). Spend in the Copper Shop."><small>&#129689; Copper</small><b id="copperNum">0</b></div>
       <div class="lapchip" title="Finish the last world to start a new lap. Every lap adds one to the luck multiplier on every catch."><small>Lap luck</small><b id="lapNum">x1</b></div>
-      <div class="sign" aria-live="off">
-        <span class="sign-label">Asphalt</span>
-        <span class="sign-num" id="asphalt">0</span>
-        <span class="sign-rate" id="rate">+0/s</span>
+      <div class="pawsign" title="Earned by your pets. Spend it on upgrades and road materials.">
+        <span class="sign-label">&#128062; Pawbucks</span>
+        <span class="sign-num" id="pawNum">0</span>
+        <span class="sign-rate" id="pawRate">+0/s</span>
       </div>
     </div>
   </header>
@@ -400,7 +412,7 @@ button{font-family:inherit}
         <button class="btn steer" id="steerR" aria-label="Steer right">Right <kbd>D</kbd> &#9654;</button>
         <button class="btn boost" id="boost" aria-pressed="false"><span class="fill" id="staFill"></span><span class="label">Boost <span id="staTxt">4.0 s</span> <kbd>B or Shift</kbd></span></button>
         <div class="shovel-wrap" id="shovelWrap">
-          <button class="btn shovel" id="shovel">Shovel asphalt <span id="shovelAmt">+1</span> <kbd>Space</kbd></button>
+          <button class="btn shovel" id="shovel">Shovel <span id="shovelMat">asphalt</span> <span id="shovelAmt">+1</span> <kbd>Space</kbd></button>
         </div>
       </div>
       <ol class="steps">
@@ -488,7 +500,7 @@ button{font-family:inherit}
       <div class="admin-title" id="adminTitle">Admin command bar</div>
       <input class="admin-input" id="adminInput" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /announcement Hello world! Admin">
       <div class="admin-help">
-        <code>/announcement [text] [author]</code><code>/global &lt;cmd&gt;</code><code>/updateannouncement</code><code>/clearupdate</code><code>/addasphalt</code><code>/setasphalt</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/lucklevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code><code>/event [name|all] [mins]</code><code>/eventroll [mins]</code><code>/endevent [name|all]</code><code>/addluck</code><code>/globalevent</code><code>/globaleventroll</code><code>/globalsetluck</code><code>/globaladdluck</code>
+        <code>/announcement [text] [author]</code><code>/reset [email]</code><code>/global &lt;cmd&gt;</code><code>/updateannouncement</code><code>/clearupdate</code><code>/addasphalt</code><code>/addconcrete</code><code>/addsteel</code><code>/addtitanium</code><code>/addplasma</code><code>/setasphalt</code><code>/setconcrete</code><code>/setsteel</code><code>/settitanium</code><code>/setplasma</code><code>/addpaw</code><code>/setpaw</code><code>/setroad</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/lucklevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code><code>/event [name|all] [mins]</code><code>/eventroll [mins]</code><code>/endevent [name|all]</code><code>/addluck</code><code>/globalevent</code><code>/globaleventroll</code><code>/globalsetluck</code><code>/globaladdluck</code>
       </div>
       <div class="admin-foot">Ctrl + / opens this bar &middot; Enter runs a command &middot; Esc closes &middot; OTP unlocks 1 command and resets on close.</div>
     </div>
@@ -499,7 +511,7 @@ button{font-family:inherit}
 /* Firebase optional cloud save & cross-device global broadcast integration */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithCustomToken, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 /* Bump this string every time you push an update to GitHub */
 const GAME_VERSION = '1.0.0';
@@ -601,7 +613,11 @@ function listenGlobalChannel() {
         if (createdMs && createdMs < sessionStartedAt) return;
         lastSeenCmdId = cmdId;
         if (window.__tarmac && window.__tarmac.cmd) {
-          window.__tarmac.cmd(data.command, true);
+          const target = data.targetEmail ? String(data.targetEmail).toLowerCase().trim() : '';
+          const myEmail = (fbUser && fbUser.email) ? String(fbUser.email).toLowerCase().trim() : '';
+          if (!target || (myEmail && target === myEmail)) {
+            window.__tarmac.cmd(data.command, true);
+          }
         }
       });
     }, () => {});
@@ -630,7 +646,12 @@ window.__tarmacCloud = {
     if (!fbDb || !fbUser || fbUser.isAnonymous) return false;
     try {
       const ref = doc(fbDb, 'artifacts', appId, 'users', fbUser.uid, 'saves', 'main');
-      await setDoc(ref, { json: JSON.stringify(stateObj), updatedAt: Date.now() });
+      const email = (fbUser.email || '').toLowerCase().trim();
+      await setDoc(ref, { json: JSON.stringify(stateObj), email, updatedAt: Date.now() });
+      if (email) {
+        const idxRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'userIndex', encodeURIComponent(email));
+        await setDoc(idxRef, { uid: fbUser.uid, email, updatedAt: Date.now() }, { merge: true });
+      }
       return true;
     } catch (e) {
       return false;
@@ -687,6 +708,44 @@ window.__tarmacCloud = {
         });
       } catch (e) {}
     }
+  },
+  async broadcastTargetedCommand(targetEmail, cmdStr) {
+    const email = String(targetEmail || '').toLowerCase().trim();
+    const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    lastSeenCmdId = id;
+    if (fbDb && fbUser) {
+      try {
+        const cmdsCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'globalCommands');
+        await addDoc(cmdsCol, {
+          command: cmdStr,
+          targetEmail: email,
+          id,
+          clientTs: Date.now(),
+          createdAt: serverTimestamp()
+        });
+      } catch (e) {}
+    }
+  },
+  async resetCloudUser(targetEmail, freshStateJson) {
+    const email = String(targetEmail || '').toLowerCase().trim();
+    if (!fbDb || !fbUser || !email) return false;
+    try {
+      let uid = null;
+      const idxRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'userIndex', encodeURIComponent(email));
+      const idxSnap = await getDoc(idxRef);
+      if (idxSnap.exists() && idxSnap.data().uid) uid = idxSnap.data().uid;
+      if (!uid) {
+        const q = query(collection(fbDb, 'artifacts', appId, 'public', 'data', 'userIndex'), where('email', '==', email));
+        const qs = await getDocs(q);
+        if (!qs.empty) uid = qs.docs[0].data().uid;
+      }
+      if (uid) {
+        const saveRef = doc(fbDb, 'artifacts', appId, 'users', uid, 'saves', 'main');
+        await setDoc(saveRef, { json: freshStateJson, email, updatedAt: Date.now() });
+        return true;
+      }
+    } catch (e) {}
+    return false;
   }
 };
 </script>
@@ -713,7 +772,12 @@ try {
       } else if (d.type === 'announcement') {
         showCustomAnnouncement(d.text, d.author);
       } else if (d.type === 'cmd' && d.cmd) {
-        runAdminCommand(d.cmd, true);
+        var tgt = d.targetEmail ? String(d.targetEmail).toLowerCase().trim() : '';
+        var myEm = (window.__tarmacCloud && window.__tarmacCloud.getUser() && window.__tarmacCloud.getUser().email)
+          ? String(window.__tarmacCloud.getUser().email).toLowerCase().trim() : '';
+        if (!tgt || (myEm && tgt === myEm)) {
+          runAdminCommand(d.cmd, true);
+        }
       }
     };
   }
@@ -721,7 +785,15 @@ try {
 
 /* ================= data ================= */
 var WORLD_W = 480, PPM = 16, SAVE_KEY = 'tarmac-pets-v2', OLD_KEY = 'tarmac-pets-v1';
-var PET_RATE = 0.1, SELL_MULT = 6, BASE_SPEED = 6, GATE_REFUND = 0.35;
+var PET_RATE = 0.1, SELL_MULT = 6, BASE_SPEED = 6, GATE_REFUND = 0.2;
+/* Road materials: each world only burns its own material. Fuel burn per tier is multiplied by mult. */
+var ROADS = [
+  {id:'asphalt',  n:'Asphalt',        from:0,  cost:0,         mult:1},
+  {id:'concrete', n:'Concrete',       from:5,  cost:50000,     mult:2.5},
+  {id:'steel',    n:'Steel Mix',      from:9,  cost:1000000,   mult:6},
+  {id:'titanium', n:'Titanium Alloy', from:12, cost:20000000,  mult:14},
+  {id:'plasma',   n:'Plasma Pave',    from:14, cost:500000000, mult:32}
+];
 var $ = function(s){ return document.querySelector(s); };
 
 /* pal = [dark, mid, accent, patch]; deco = three scenery shapes; tex = ground texture style */
@@ -1232,7 +1304,15 @@ function updateEvents(){
 }
 
 
-function drainFor(wi){ return 4*Math.pow(1.3,wi); }
+function tierOf(wi){ var t=0; for(var i=0;i<ROADS.length;i++) if(wi>=ROADS[i].from) t=i; return t; }
+function activeTierOf(wi){ var t = tierOf(wi); return Math.min(t, Math.max(0, S.road|0)); }
+function drainFor(wi){ return 4*Math.pow(1.36,wi)*ROADS[tierOf(wi)].mult; }
+/* burn scales with paver speed, so a faster paver no longer makes fuel free */
+function burnNow(wi){ return drainFor(wi)*speedMps()/BASE_SPEED; }
+function fuelName(wi){ return ROADS[activeTierOf(wi)].n; }
+function fuel(){ return S.mat[activeTierOf(run.wi)]; }
+function addFuel(n, wi){ var w = (wi===undefined ? run.wi : wi); S.mat[activeTierOf(w)] += n; }
+function roadOK(wi){ return S.road >= tierOf(wi); }
 function gateBonus(wi){ return Math.max(1,Math.round(WORLDS[wi].len*drainFor(wi)/BASE_SPEED*GATE_REFUND)); }
 
 /* Infinite upgrade cost — NO cap */
@@ -1250,7 +1330,7 @@ var staminaAt= function(l){ return 4+2*l; };
 var widthAt  = function(l){ return Math.min(360,56+8*l); };
 
 var UPS = [
-  {id:'shovel', n:'Bigger shovel', cost:function(l){return upgradeCost(20,1.45,l);},  text:function(l){return 'Scoop: '+fmt(shovelAt(l))+' \u2192 '+fmt(shovelAt(l+1))+' asphalt';}},
+  {id:'shovel', n:'Bigger shovel', cost:function(l){return upgradeCost(20,1.45,l);},  text:function(l){return 'Scoop: '+fmt(shovelAt(l))+' \u2192 '+fmt(shovelAt(l+1))+' per click';}},
   {id:'crew',   n:'Helper crew',   cost:function(l){return upgradeCost(50,1.45,l);},  text:function(l){return 'Helpers shovel for you: '+fmtP(crewAt(l))+' \u2192 '+fmtP(crewAt(l+1))+' per second';}},
   {id:'train',  n:'Pet training',  cost:function(l){return upgradeCost(300,1.9,l);},  text:function(l){return 'Pet income bonus: +'+(20*l)+'% \u2192 +'+(20*(l+1))+'%';}},
   {id:'luck',   n:'Luck',          cost:function(l){return upgradeCost(180,1.65,l);}, text:function(l){return 'Roll luck: x'+luckAt(l).toFixed(2)+' \u2192 x'+luckAt(l+1).toFixed(2)+' (mutation odds only)';}},
@@ -1330,7 +1410,7 @@ var REWARD_STEPS = [
 
 function defaults(){
   return {
-    asphalt:60, copper:0, items:defaultItems(), adminLuck:null,
+    paw:0, mat:[60,0,0,0,0], road:0, copper:0, items:defaultItems(), adminLuck:null,
     lv:{shovel:0,crew:0,train:0,luck:0,width:0,speed:0,dice:0,pen:0,boost:0,stamina:0},
     adminShovelPerSec:null, adminShovelPerClick:null, pen:[], dex:{}, lap:1, unlocked:0, startWorld:0,
     auto:false, buyMode:1, nextId:1, stats:{caught:0,best:null,bestM:0,laps:0}, savedAt:0,
@@ -1383,7 +1463,13 @@ function normalizeSave(o){
   });
   s.nextId = Math.max(Number(s.nextId)||1, maxId+1);
   s.lap = Math.max(1, Math.floor(Number(o.lap)||1));
-  if(!isFinite(s.asphalt) || s.asphalt<0) s.asphalt = 20;
+  if(o.mat === undefined && o.asphalt !== undefined){ s.paw = Math.max(0, Number(o.asphalt)||0); s.mat = [60,0,0,0,0]; }
+  delete s.asphalt;
+  s.mat = (Array.isArray(s.mat) ? s.mat : []).slice(0,ROADS.length);
+  while(s.mat.length < ROADS.length) s.mat.push(0);
+  s.mat = s.mat.map(function(v){ v = Number(v); return (isFinite(v) && v > 0) ? v : 0; });
+  s.paw = (isFinite(Number(s.paw)) && Number(s.paw) > 0) ? Number(s.paw) : 0;
+  s.road = Math.min(ROADS.length-1, Math.max(0, Math.floor(Number(s.road)||0)));
   s.unlocked = Math.min(Math.max(0, s.unlocked|0), WORLDS.length-1);
   s.startWorld = Math.min(Math.max(0, s.startWorld|0), s.unlocked);
   s.buyMode = (s.buyMode===10||s.buyMode===0) ? s.buyMode : 1;
@@ -1545,9 +1631,11 @@ function stepRun(dt){
   var boost = boosting(), dy = 0, dx = 0, starved = false;
   if(r.rolling){
     var spd = speedMps()*(boost ? boostMult() : 1);
-    var need = drainFor(r.wi)*dt, f = 1;
-    if(S.asphalt < need){ f = S.asphalt/need; starved = true; }
-    S.asphalt = Math.max(0, S.asphalt - need*f);
+    var ti = tierOf(r.wi);
+    if(!roadOK(r.wi)){ r.rolling = false; r.boostOn = false; syncRollBtn(); toast('Upgrade your road to '+fuelName(r.wi)+' to roll here.'); return; }
+    var need = burnNow(r.wi)*(boost ? boostMult() : 1)*dt, f = 1;
+    if(S.mat[ti] < need){ f = S.mat[ti]/need; starved = true; }
+    S.mat[ti] = Math.max(0, S.mat[ti] - need*f);
     var dir = ((held.kR||held.bR)?1:0) - ((held.kL||held.bL)?1:0);
     if(!dir && pointerTarget!==null) dir = Math.max(-1, Math.min(1, (pointerTarget-r.headX)/18));
     dy = spd*PPM*dt*f;
@@ -1631,13 +1719,14 @@ function noteBest(m){
 }
 function crossGate(over){
   var r = run, wi = r.wi, w = WORLDS[wi], bonus = gateBonus(wi);
-  S.asphalt += bonus;
+  var nextWi = wi+1 < WORLDS.length ? wi+1 : 0; if(roadOK(nextWi)) addFuel(bonus, nextWi);
   r.total += w.len;
   var nwi = wi+1;
   if(nwi < WORLDS.length){
     S.unlocked = Math.max(S.unlocked, nwi);
     enterWorld(nwi, over);
-    r.banner = {text:WORLDS[nwi].name.toUpperCase(), sub:'d'+WORLDS[nwi].die+' luck die \u00b7 +'+fmt(bonus)+' asphalt at the gate', t:0};
+    r.banner = {text:WORLDS[nwi].name.toUpperCase(), sub:'d'+WORLDS[nwi].die+' luck die \u00b7 +'+fmt(bonus)+' '+fuelName(nwi)+' at the gate', t:0};
+    if(!roadOK(nwi)){ r.rolling = false; r.boostOn = false; syncRollBtn(); r.banner = {text:'ROAD UPGRADE NEEDED', sub:'Buy '+fuelName(nwi)+' in the Upgrades tab to roll here', t:0}; }
   } else {
     noteBest(r.total);
     S.lap++; S.stats.laps = (S.stats.laps||0)+1;
@@ -1877,9 +1966,11 @@ function hasReadyReward(){
 }
 
 function updateHUD(){
-  asphaltEl.textContent = fmt(S.asphalt);
+  asphaltEl.textContent = fmt(fuel());
   copperEl.textContent = fmt(S.copper);
-  var rate = passive();
+  $('#pawNum').textContent = fmt(S.paw); $('#pawRate').textContent = '+'+fmtP(petIncome())+'/s';
+  var curTier = tierOf(run.wi), effTier = activeTierOf(run.wi); $('#fuelLabel').textContent = ROADS[effTier].n + (effTier < curTier ? ' (need ' + ROADS[curTier].n + ')' : ''); $('#shovelMat').textContent = ROADS[effTier].n.toLowerCase();
+  var rate = crewRate();
   rateEl.textContent = '+' + (rate<10 ? rate.toFixed(1) : fmt(rate)) + '/s';
   lapEl.textContent = 'x' + S.lap;
   var w = WORLDS[run.wi], endY = w.len*PPM;
@@ -1887,18 +1978,20 @@ function updateHUD(){
   $('#hudDie').textContent = 'd'+w.die+' luck die \u00b7 run '+fmt(run.total+run.headY/PPM)+' m';
   $('#hudProg').textContent = Math.min(w.len,Math.floor(run.headY/PPM)) + ' / ' + w.len + ' m';
   $('#hudBar').style.width = Math.min(100, run.headY/endY*100) + '%';
-  $('#hudTank').textContent = fmt(S.asphalt) + ' asphalt \u00b7 ' + fmt(S.asphalt/drainFor(run.wi)) + ' s of rolling';
+  $('#hudTank').textContent = fmt(fuel()) + ' ' + fuelName(run.wi).toLowerCase() + ' \u00b7 ' + fmt(fuel()/(burnNow(run.wi)*(boosting() ? boostMult() : 1))) + ' s of rolling';
   var hasNet = (S.items.luckynet || 0) > 0;
   var totL = totalRollLuckMult();
   var rlText = hasNet ? 'x' + fmt(Math.round(totL * 999)) + ' (Net!)' : 'x' + (totL < 100 ? totL.toFixed(1) : fmt(totL));
   $('#rollLuckValue').textContent = rlText;
   $('#rollLuck').classList.toggle('active', (!!run.rolling || hasNet || activeLuckBuffMult() > 1) && !modalOpen);
   $('#shovelAmt').textContent = '+' + fmt(shovelYield());
+  syncShovelBtn();
   var h;
   if(modalOpen) h = 'Paused.';
   else if(boosting()) h = 'Boosting. You cannot catch animals at this speed.';
   else if(run.rolling) h = 'Steer with A / D, arrows, or drag. Touch an animal.';
-  else if(S.asphalt < 1) h = 'No asphalt. Shovel some, then roll.';
+  else if(!roadOK(run.wi)) h = 'Road upgrade needed: buy '+fuelName(run.wi)+' in Upgrades.';
+  else if(fuel() < 1) h = 'No '+fuelName(run.wi).toLowerCase()+'. Shovel some, then roll.';
   else h = 'Press R or tap Roll. Press B to boost.';
   if(hintEl.textContent !== h) hintEl.textContent = h;
   syncBoostBtn();
@@ -1912,6 +2005,14 @@ function syncRollBtn(){
   var on = !!(run && run.rolling);
   rollBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
   $('#rollLbl').textContent = on ? 'Stop rolling' : 'Roll the road';
+  syncShovelBtn();
+}
+function syncShovelBtn(){
+  var sb = $('#shovel');
+  if(!sb) return;
+  var locked = !!(run && run.rolling);
+  sb.disabled = locked;
+  if(locked) stopHold();
 }
 function syncBoostBtn(){
   var max = staminaMax(), st = run ? run.stamina : max;
@@ -1949,7 +2050,7 @@ function syncPercentPets(){
 function petEarnRate(p){ return p.p * PET_RATE * (1 + 0.2 * S.lv.train); }
 function renderPen(){
   var cap = penCap(), pets = sortedPen();
-  $('#penHead').innerHTML = '<div><b>'+pets.length+'</b> / '+cap+' pet slots</div><div>Pets earn <b>+'+fmtP(petIncome())+'</b> asphalt/s</div>';
+  $('#penHead').innerHTML = '<div><b>'+pets.length+'</b> / '+cap+' pet slots</div><div>Pets earn <b>+'+fmtP(petIncome())+'</b> Pawbucks/s</div>';
   $('#penStats').textContent = 'Caught ' + fmt(S.stats.caught) + '. Best find: ' + (S.stats.best ? S.stats.best.name : 'none yet') + '.';
   $('#penTools').innerHTML =
     '<div class="seg"><button type="button" data-sort="power" aria-pressed="'+(penSort==='power')+'">Rarity</button><button type="button" data-sort="new" aria-pressed="'+(penSort==='new')+'">Newest</button></div>'+
@@ -1970,7 +2071,7 @@ function renderPen(){
 
 function plan(u){
   var l = S.lv[u.id];
-  var want = S.buyMode===0 ? 500 : S.buyMode, n = 0, cost = 0, a = S.asphalt;
+  var want = S.buyMode===0 ? 500 : S.buyMode, n = 0, cost = 0, a = S.paw;
   while(n < want){
     var c = u.cost(l+n);
     if(!isFinite(c)) break;
@@ -1984,12 +2085,37 @@ function renderUps(){
   $('#upList').innerHTML = UPS.map(function(u){
     return '<div class="up" id="up-'+u.id+'"><div><div class="up-name">'+u.n+'<span class="lvl"></span></div><div class="up-desc"></div></div>'+
       '<button class="btn buy" data-up="'+u.id+'"></button></div>';
-  }).join('');
+  }).join('') + roadRowsHTML();
   var segs = document.querySelectorAll('#buyMode button');
   for(var i=0;i<segs.length;i++) segs[i].setAttribute('aria-pressed', (+segs[i].dataset.mode===S.buyMode) ? 'true' : 'false');
   refreshUps();
 }
+function roadRowsHTML(){
+  var h = '<div class="pen-stats" style="margin:10px 0 4px">Road upgrades. Each world only burns its own material, and upgraded materials are not used in earlier worlds.</div>';
+  for(var t=1;t<ROADS.length;t++) h += '<div class="up" id="road-'+t+'"><div><div class="up-name">'+ROADS[t].n+' road<span class="lvl"></span></div><div class="up-desc"></div></div><button class="btn buy" data-road="'+t+'"></button></div>';
+  return h;
+}
+function refreshRoads(){
+  for(var t=1;t<ROADS.length;t++){
+    var row = document.getElementById('road-'+t); if(!row) continue;
+    var rd = ROADS[t], btn = row.querySelector('.buy'), have = S.road >= t, next = S.road === t-1;
+    var endW = t < ROADS.length-1 ? ROADS[t+1].from : WORLDS.length;
+    row.querySelector('.lvl').textContent = have ? ' \u2713 owned' : '';
+    row.querySelector('.up-desc').textContent = 'Worlds '+(rd.from+1)+'\u2013'+endW+' ('+WORLDS[rd.from].name+' on). Burns x'+rd.mult+' as much as Asphalt would. Only works in those worlds.';
+    var label = have ? 'Owned' : next ? fmt(rd.cost) : '🔒';
+    if(btn.dataset.label !== label){ btn.textContent = label; btn.dataset.label = label; }
+    var ok = !have && next && S.paw >= rd.cost;
+    btn.disabled = !ok; btn.classList.toggle('afford', ok);
+  }
+}
+function buyRoad(t){
+  var rd = ROADS[t]; if(!rd || S.road !== t-1 || S.paw < rd.cost) return;
+  S.paw -= rd.cost; S.road = t;
+  toast(rd.n+' road unlocked! It works in '+WORLDS[rd.from].name+' and beyond.');
+  renderWorlds(); refreshUps(); updateHUD(); save();
+}
 function refreshUps(){
+  refreshRoads();
   UPS.forEach(function(u){
     var row = document.getElementById('up-'+u.id); if(!row) return;
     var l = S.lv[u.id], pl = plan(u), btn = row.querySelector('.buy');
@@ -2004,7 +2130,7 @@ function refreshUps(){
 
 function renderWorlds(){
   var head = '<div class="world-head"><div class="pen-stats">Deepest world: <b>'+WORLDS[S.unlocked].name+'</b>. Laps finished: <b>'+(S.stats.laps||0)+'</b>. Longest run: <b>'+fmt(S.stats.bestM||0)+' m</b>.<br>'+
-    'Asphalt burn grows 30% per world. Every gate refunds part of that world\u2019s cost, and the boost saves asphalt because it covers the same distance in less time. Run out and the paver stalls; start again from any world you have reached.</div>'+
+    'Fuel burn grows 36% per world and jumps with every road upgrade. Each world only accepts its own material. Every gate refunds part of that world\u2019s cost, and the boost saves asphalt because it covers the same distance in less time. Run out and the paver stalls; start again from any world you have reached.</div>'+
     '<button class="btn" data-restart="1">Restart run</button></div>';
   $('#worldList').innerHTML = head + WORLDS.map(function(w,i){
     var reached = i <= S.unlocked, cur = !!run && i === run.wi, isStart = i === S.startWorld;
@@ -2015,7 +2141,7 @@ function renderWorlds(){
     var btn = reached ? '<button class="btn" data-start="'+i+'"'+(isStart?' disabled':'')+'>'+(isStart?'Runs start here':'Start runs here')+'</button>' : '';
     return '<div class="world'+(reached?'':' locked')+(cur?' here':'')+'"><div class="world-top"><div class="world-name">'+w.name+'</div>'+
       '<div class="world-spec">'+(cur?'You are here':reached?'Reached':'Not reached yet')+'</div></div>'+
-      '<div class="world-spec">d'+w.die+' luck die &middot; '+fmt(w.len)+' m &middot; burns '+fmt(drainFor(i))+'/s &middot; gate +'+fmt(gateBonus(i))+'</div>'+
+      '<div class="world-spec">d'+w.die+' luck die &middot; '+fmt(w.len)+' m &middot; '+ROADS[tierOf(i)].n+' &middot; burns '+fmt(drainFor(i))+'/s &middot; gate +'+fmt(gateBonus(i))+'</div>'+
       '<div class="world-animals">'+dex+'</div>'+btn+'</div>';
   }).join('');
 }
@@ -2045,7 +2171,7 @@ function renderShop(){
 }
 
 function dynamicAsphaltReward(seconds, minVal){
-  var base = Math.round((drainFor(run ? run.wi : 0) + passive()) * (seconds || 15));
+  var base = Math.round((burnNow(run ? run.wi : 0) + crewRate()) * (seconds || 15));
   return Math.max(minVal || 200, base);
 }
 
@@ -2092,7 +2218,7 @@ function claimReward(id){
     toast('Reward claimed: x2 Shovel for 5 minutes!');
   } else if (id === 'r2') {
     var a1 = dynamicAsphaltReward(15, 200);
-    S.asphalt += a1;
+    addFuel(a1);
     toast('Reward claimed: +' + fmt(a1) + ' asphalt!');
   } else if (id === 'r3') {
     S.buffs.luck2x = Math.max(S.buffs.luck2x || 0, now) + 3 * 60 * 1000;
@@ -2102,7 +2228,7 @@ function claimReward(id){
     toast('Reward claimed: Full stamina refill + 50% max stamina!');
   } else if (id === 'r5') {
     var a2 = dynamicAsphaltReward(30, 500);
-    S.asphalt += a2; S.copper += 5;
+    addFuel(a2); S.copper += 5;
     toast('Reward claimed: +' + fmt(a2) + ' asphalt + 5 Copper!');
   } else if (id === 'r6') {
     S.buffs.shovel3x = Math.max(S.buffs.shovel3x || 0, now) + 5 * 60 * 1000;
@@ -2113,7 +2239,7 @@ function claimReward(id){
     toast('Reward claimed: x2 Luck (5 min) + 10 Copper!');
   } else if (id === 'r8') {
     var a3 = dynamicAsphaltReward(60, 1500);
-    S.asphalt += a3; S.copper += 15;
+    addFuel(a3); S.copper += 15;
     toast('Reward claimed: +' + fmt(a3) + ' asphalt + 15 Copper!');
   } else if (id === 'r9') {
     S.buffs.luck5x = Math.max(S.buffs.luck5x || 0, now) + 3 * 60 * 1000;
@@ -2122,7 +2248,7 @@ function claimReward(id){
   } else if (id === 'r10') {
     var a4 = dynamicAsphaltReward(90, 3000);
     S.buffs.shovel5x = Math.max(S.buffs.shovel5x || 0, now) + 10 * 60 * 1000;
-    S.copper += 30; S.asphalt += a4;
+    S.copper += 30; addFuel(a4);
     toast('Reward claimed: x5 Shovel (10m) + 30 Copper + ' + fmt(a4) + ' asphalt!');
   } else if (id === 'r11') {
     S.items.luckynet = (Number(S.items.luckynet)||0) + 1;
@@ -2165,8 +2291,8 @@ function buyItem(id){
     run.flaskOn = true; run.stamina = staminaMax();
     syncBoostBtn(); toast('Stamina Flask used! Refilled +50% max stamina.');
   } else if(id === 'crate'){
-    var gain = Math.max(500, Math.round(drainFor(run.wi)*60));
-    S.asphalt += gain; toast('Asphalt Crate opened! +'+fmt(gain)+' asphalt.');
+    var gain = Math.max(500, Math.round(burnNow(run.wi)*60));
+    addFuel(gain); toast('Asphalt Crate opened! +'+fmt(gain)+' asphalt.');
   } else if(id === 'magnet'){
     run.magnetOn = true;
     toast('Copper Magnet activated for this run.');
@@ -2274,15 +2400,17 @@ function floatText(parent, text){
 
 /* ================= actions ================= */
 function shovel(){
+  if(modalOpen || (run && run.rolling)) return;
   var n = shovelYield();
-  S.asphalt += n;
+  addFuel(n);
   floatText($('#shovelWrap'), '+'+fmt(n));
-  asphaltEl.textContent = fmt(S.asphalt);
+  asphaltEl.textContent = fmt(fuel());
 }
 function toggleRoll(){
   if(modalOpen || run.done) return;
   if(!run.rolling){
-    if(S.asphalt < 1){ toast('Shovel some asphalt first.'); return; }
+    if(!roadOK(run.wi)){ toast('Upgrade your road to '+fuelName(run.wi)+' first (Upgrades tab).'); return; }
+    if(fuel() < 1){ toast('Shovel some '+fuelName(run.wi).toLowerCase()+' first.'); return; }
     run.rolling = true;
   } else {
     run.rolling = false; run.boostOn = false; held.shift = false; run.parts = []; run.puff = 0;
@@ -2299,7 +2427,7 @@ function buy(id){
   var u = upById[id]; if(!u) return;
   var pl = plan(u);
   if(pl.maxed || !pl.ok) return;
-  S.asphalt -= pl.cost; S.lv[id] += pl.n;
+  S.paw -= pl.cost; S.lv[id] += pl.n;
   if(id === 'stamina' && run) run.stamina += 2*pl.n;
   renderPen(); refreshUps(); updateHUD(); save();
 }
@@ -2308,9 +2436,9 @@ function sellPet(id){
   S.pen.forEach(function(p,i){ if(p.id===id) idx=i; });
   if(idx<0 || S.pen[idx].lock) return;
   var p = S.pen.splice(idx,1)[0], v = sellValue(p);
-  S.asphalt += v;
+  S.paw += v;
   syncPercentPets();
-  toast('Sold '+petName(p)+' for '+fmt(v)+' asphalt.');
+  toast('Sold '+petName(p)+' for '+fmt(v)+' Pawbucks.');
   renderPen(); updateHUD(); save();
 }
 function sellWeakest(n){
@@ -2319,9 +2447,9 @@ function sellWeakest(n){
   var total = 0, ids = {};
   c.forEach(function(p){ total += sellValue(p); ids[p.id] = 1; });
   S.pen = S.pen.filter(function(p){ return !ids[p.id]; });
-  S.asphalt += total;
+  S.paw += total;
   syncPercentPets();
-  toast('Sold '+c.length+' pets for '+fmt(total)+' asphalt.');
+  toast('Sold '+c.length+' pets for '+fmt(total)+' Pawbucks.');
   renderPen(); updateHUD(); save();
 }
 
@@ -2363,8 +2491,8 @@ function finalFooter(pet){
   var cap = penCap(), full = S.pen.length >= cap, sellV = sellValue(pet);
   var earn = fmtP(pet.p*PET_RATE*(1+0.2*S.lv.train));
   var meta = isPercentPet(pet)
-    ? 'Percent pet &middot; '+pet.pct+'% &middot; earns +'+earn+' asphalt/s &middot; '+fmtChance(pet.p)
-    : 'earns +'+earn+' asphalt/s &middot; '+fmtChance(pet.p);
+    ? 'Percent pet &middot; '+pet.pct+'% &middot; earns +'+earn+' Pawbucks/s &middot; '+fmtChance(pet.p)
+    : 'earns +'+earn+' Pawbucks/s &middot; '+fmtChance(pet.p);
   var html = '<div class="final"><div class="final-name '+nameClass(pet)+'">'+esc(petName(pet))+'</div>'+
     '<div class="final-meta">'+meta+'</div>';
   if(!full){
@@ -2461,12 +2589,12 @@ async function doCatch(def){
 function finishCatch(pet, how, resume){
   var name = petName(pet);
   if(how === 'sell'){
-    S.asphalt += sellValue(pet);
-    toast('Sold '+name+' for '+fmt(sellValue(pet))+' asphalt.');
+    S.paw += sellValue(pet);
+    toast('Sold '+name+' for '+fmt(sellValue(pet))+' Pawbucks.');
   } else {
     if(how === 'swap'){
       var wk = weakest();
-      if(wk){ S.pen = S.pen.filter(function(x){ return x.id !== wk.id; }); S.asphalt += sellValue(wk); }
+      if(wk){ S.pen = S.pen.filter(function(x){ return x.id !== wk.id; }); S.paw += sellValue(wk); }
     }
     S.pen.push(pet);
     toast(name + ' is in your pen.');
@@ -2478,7 +2606,7 @@ function finishCatch(pet, how, resume){
   if(!S.stats.best || pet.p > S.stats.best.p) S.stats.best = {name:name, p:pet.p};
   syncPercentPets();
   hideModal();
-  if(resume && S.asphalt >= 1) run.rolling = true;
+  if(resume && fuel() >= 1 && roadOK(run.wi)) run.rolling = true;
   syncRollBtn(); syncBoostBtn();
   renderPen(); renderWorlds(); updateHUD(); save();
 }
@@ -2492,7 +2620,7 @@ function endRun(){
   save();
   var sw = WORLDS[S.startWorld];
   showModal(
-    '<p class="eyebrow">Out of asphalt</p><h2 id="mTitle">The paver stalled</h2>'+
+    '<p class="eyebrow">Out of fuel</p><h2 id="mTitle">The paver stalled</h2>'+
     '<p class="final-meta">You ran dry in the '+w.name+'. This run: '+fmt(m)+' m'+(best?' (a new best)':'')+', '+r.caught+' '+(r.caught===1?'pet':'pets')+' caught. '+
     'Shovel up, then go again. A bigger tank of asphalt and the boost both get you deeper.</p>'+
     '<div class="btn-row"><button class="btn primary" id="bAgain">Start again in the '+sw.name+'</button>'+
@@ -2681,7 +2809,7 @@ function runAdminCommand(raw, fromGlobal){
       if (rcg.error) { toast(rcg.error); return; }
       inner = 'event ' + rcg.id + ' ' + rcg.mins + 'm';
     }
-    if (bc) bc.postMessage({type:'cmd', cmd:inner});
+    if (bc) bc.postMessage({type:'cmd', cmd:inner, targetEmail:''});
     if (window.__tarmacCloud) window.__tarmacCloud.broadcastCommand(inner);
     runAdminCommand(inner, true);
     toast('Global command sent: /' + inner);
@@ -2728,36 +2856,106 @@ function runAdminCommand(raw, fromGlobal){
     return;
   }
   if(cmd==='endevent'){ endEvents((bits[0]||'all').toLowerCase()); return; }
-  if(cmd==='help'){ toast('Commands: /event /eventroll /endevent /addluck /announcement /global /updateannouncement /clearupdate /addasphalt /setasphalt /addcopper /setboost /addboost /setlap /setluck /additem /unlockall /'+Object.keys(ADMIN_LEVELS).join(' /')); return; }
-  if(cmd==='unlockall'){ S.unlocked = WORLDS.length-1; renderAll(); updateHUD(); save(); toast('All worlds reached.'); return; }
+  if(cmd==='help'){ toast('Commands: /reset [email] /event /eventroll /endevent /addluck /announcement /global /updateannouncement /clearupdate /addasphalt /addconcrete /addsteel /addtitanium /addplasma /setasphalt (and set versions) /addpaw /setpaw /setroad /addcopper /setboost /addboost /setlap /setluck /additem /unlockall /'+Object.keys(ADMIN_LEVELS).join(' /')+' (optional [email] on most cmds)'); return; }
+  function isEmailToken(tok){ return typeof tok === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tok); }
+  function extractTargetEmail(arr){
+    if(!arr.length) return '';
+    var last = arr[arr.length-1];
+    if(isEmailToken(last)){ arr.pop(); return last.toLowerCase().trim(); }
+    return '';
+  }
+  function dispatchTargeted(targetEmail, cleanCmd, localFn){
+    var myEmail = (window.__tarmacCloud && window.__tarmacCloud.getUser() && window.__tarmacCloud.getUser().email)
+      ? String(window.__tarmacCloud.getUser().email).toLowerCase().trim() : '';
+    if(!targetEmail || fromGlobal || (myEmail && targetEmail === myEmail)){
+      localFn();
+    }
+    if(!fromGlobal && targetEmail){
+      if(bc) bc.postMessage({type:'cmd', cmd:cleanCmd, targetEmail:targetEmail});
+      if(window.__tarmacCloud) window.__tarmacCloud.broadcastTargetedCommand(targetEmail, cleanCmd);
+      if(!myEmail || targetEmail !== myEmail){
+        toast('Sent /'+cleanCmd+' to '+targetEmail);
+      }
+    }
+  }
+
+  if(cmd==='reset'){
+    var targetReset = extractTargetEmail(bits);
+    var fresh = defaults();
+    var freshJson = JSON.stringify(fresh);
+    if(!targetReset){
+      S = fresh;
+      try{ localStorage.setItem(SAVE_KEY, freshJson); }catch(e){}
+      startRun(0); renderAll(); updateHUD(); save();
+      if(!fromGlobal){
+        if(bc) bc.postMessage({type:'cmd', cmd:'reset'});
+        if(window.__tarmacCloud) window.__tarmacCloud.broadcastCommand('reset');
+      }
+      toast('Reset applied for all users.');
+      return;
+    }
+    dispatchTargeted(targetReset, 'reset', function(){
+      S = defaults();
+      try{ localStorage.setItem(SAVE_KEY, freshJson); }catch(e){}
+      startRun(0); renderAll(); updateHUD(); save();
+      toast('Reset applied for '+targetReset+'.');
+    });
+    if(!fromGlobal && window.__tarmacCloud){
+      window.__tarmacCloud.resetCloudUser(targetReset, freshJson);
+    }
+    return;
+  }
+
+  var targetEmail = extractTargetEmail(bits);
+
+  if(cmd==='unlockall'){
+    dispatchTargeted(targetEmail, 'unlockall', function(){
+      S.unlocked = WORLDS.length-1; renderAll(); updateHUD(); save(); toast('All worlds reached.');
+    });
+    return;
+  }
   if(cmd==='additem'){
     var item = (bits[0]||'').toLowerCase();
     var amt = bits.length > 1 ? Math.max(1, Math.floor(Number(bits[1])||1)) : 1;
-    if(item === 'copper'){ S.copper += amt; renderAll(); updateHUD(); save(); toast('Added '+amt+' copper.'); return; }
+    var cleanAddItem = 'additem ' + item + ' ' + amt;
+    if(item === 'copper'){
+      dispatchTargeted(targetEmail, cleanAddItem, function(){
+        S.copper += amt; renderAll(); updateHUD(); save(); toast('Added '+amt+' copper.');
+      });
+      return;
+    }
     if(S.items && S.items.hasOwnProperty(item)){
-      S.items[item] += amt;
-      renderAll(); updateHUD(); save(); toast('Added '+amt+' '+item+'.'); return;
+      dispatchTargeted(targetEmail, cleanAddItem, function(){
+        S.items[item] += amt; renderAll(); updateHUD(); save(); toast('Added '+amt+' '+item+'.');
+      });
+      return;
     }
     toast('Unknown item. Use: copper, luckynet, flask, magnet, charm, crate'); return;
   }
   var n=Number(bits[0]);
-  if(!isFinite(n) || bits.length===0){ toast('Usage: /'+cmd+' <number>'); return; }
+  if(!isFinite(n) || bits.length===0){ toast('Usage: /'+cmd+' <number> [email]'); return; }
   var nRaw=n; n=Math.max(0,n);
-  if(cmd==='addasphalt'){ S.asphalt+=n; }
-  else if(cmd==='setasphalt'){ S.asphalt=n; }
-  else if(cmd==='addcopper'){ S.copper+=Math.floor(n); toast('Added '+fmt(Math.floor(n))+' copper.'); }
-  else if(cmd==='setboost'){ run.stamina=n; run.boostOn=false; syncBoostBtn(); }
-  else if(cmd==='addboost'){ run.stamina+=n; syncBoostBtn(); }
-  else if(cmd==='setlap'){ S.lap=Math.max(1,Math.floor(n)); }
-  else if(cmd==='addluck'){ var baseL=(S.adminLuck!==null ? S.adminLuck : S.lap); S.adminLuck=Math.max(1,Math.floor(baseL+nRaw)); }
-  else if(cmd==='setluck'){ S.adminLuck = n <= 0 ? null : Math.max(1, Math.floor(n)); toast(S.adminLuck === null ? 'Admin luck cleared.' : 'Luck set to x'+fmt(S.adminLuck)+'!'); }
-  else if(cmd==='setshovelpersec'){ S.adminShovelPerSec=n; }
-  else if(cmd==='setshovelperclick'){ S.adminShovelPerClick=n; }
-  else if(ADMIN_LEVELS[cmd]){
-    var id=ADMIN_LEVELS[cmd]; S.lv[id]=Math.floor(n);
-    if(id==='stamina') run.stamina=staminaMax();
-  } else { toast('Unknown command. Try /help.'); return; }
-  renderAll(); updateHUD(); save(); toast('/'+cmd+' applied.');
+  var cleanCmd = cmd + ' ' + bits.join(' ');
+  dispatchTargeted(targetEmail, cleanCmd, function(){
+    var mm = cmd.match(/^(add|set)(asphalt|concrete|steel|titanium|plasma)$/);
+    if(mm){ var mi = ROADS.map(function(r){ return r.id; }).indexOf(mm[2]); S.mat[mi] = mm[1]==='add' ? S.mat[mi]+n : n; }
+    else if(cmd==='addpaw' || cmd==='addpawcoins'){ S.paw+=n; toast('Added '+fmt(n)+' Pawbucks.'); }
+    else if(cmd==='setpaw' || cmd==='setpawcoins'){ S.paw=n; }
+    else if(cmd==='setroad'){ S.road=Math.min(ROADS.length-1,Math.floor(n)); }
+    else if(cmd==='addcopper'){ S.copper+=Math.floor(n); toast('Added '+fmt(Math.floor(n))+' copper.'); }
+    else if(cmd==='setboost'){ run.stamina=n; run.boostOn=false; syncBoostBtn(); }
+    else if(cmd==='addboost'){ run.stamina+=n; syncBoostBtn(); }
+    else if(cmd==='setlap'){ S.lap=Math.max(1,Math.floor(n)); }
+    else if(cmd==='addluck'){ var baseL=(S.adminLuck!==null ? S.adminLuck : S.lap); S.adminLuck=Math.max(1,Math.floor(baseL+nRaw)); }
+    else if(cmd==='setluck'){ S.adminLuck = n <= 0 ? null : Math.max(1, Math.floor(n)); toast(S.adminLuck === null ? 'Admin luck cleared.' : 'Luck set to x'+fmt(S.adminLuck)+'!'); }
+    else if(cmd==='setshovelpersec'){ S.adminShovelPerSec=n; }
+    else if(cmd==='setshovelperclick'){ S.adminShovelPerClick=n; }
+    else if(ADMIN_LEVELS[cmd]){
+      var id=ADMIN_LEVELS[cmd]; S.lv[id]=Math.floor(n);
+      if(id==='stamina') run.stamina=staminaMax();
+    } else { toast('Unknown command. Try /help.'); return; }
+    renderAll(); updateHUD(); save(); toast('/'+cmd+' applied.');
+  });
 }
 adminPinInput.addEventListener('keydown',function(e){
   if(e.key==='Enter'){
@@ -2810,12 +3008,12 @@ boostBtn.addEventListener('click', toggleBoost);
 var shovelBtn = $('#shovel'), holdT = 0, holdI = 0, lastKeyShovel = 0;
 function stopHold(){ clearTimeout(holdT); clearInterval(holdI); }
 shovelBtn.addEventListener('pointerdown', function(e){
-  if(modalOpen) return;
+  if(modalOpen || (run && run.rolling)) return;
   e.preventDefault(); shovel(); stopHold();
-  holdT = setTimeout(function(){ holdI = setInterval(function(){ if(!modalOpen) shovel(); }, 90); }, 350);
+  holdT = setTimeout(function(){ holdI = setInterval(function(){ if(!modalOpen && !(run && run.rolling)) shovel(); else stopHold(); }, 90); }, 350);
 });
 ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ shovelBtn.addEventListener(ev, stopHold); });
-shovelBtn.addEventListener('click', function(e){ if(e.detail===0 && !modalOpen) shovel(); });
+shovelBtn.addEventListener('click', function(e){ if(e.detail===0 && !modalOpen && !(run && run.rolling)) shovel(); });
 shovelBtn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 modal.addEventListener('pointerdown', function(e){
   /* only skip catch animations on tap, don't close account modal inadvertently */
@@ -2844,6 +3042,7 @@ window.addEventListener('keydown', function(e){
   else if(k==='ShiftLeft' || k==='ShiftRight'){ held.shift = true; }
   else if(k==='Space'){
     e.preventDefault();
+    if(run && run.rolling) return;
     var now = performance.now();
     if(!e.repeat || now-lastKeyShovel > 80){ lastKeyShovel = now; shovel(); }
   }
@@ -2891,6 +3090,7 @@ $('#buyMode').addEventListener('click', function(e){
 });
 $('#upList').addEventListener('click', function(e){
   var b = e.target.closest('[data-up]'); if(b && !b.disabled) buy(b.dataset.up);
+  var br = e.target.closest('[data-road]'); if(br && !br.disabled) buyRoad(+br.dataset.road);
 });
 $('#shopList').addEventListener('click', function(e){
   var b = e.target.closest('[data-buy-item]');
@@ -2941,7 +3141,7 @@ var last = performance.now(), hudT = 0, saveT = 0;
 function loop(now){
   var dt = Math.min(0.05, (now-last)/1000); last = now;
   if(!isFinite(dt) || dt < 0) dt = 0;
-  S.asphalt += passive()*dt;
+  addFuel(crewRate()*dt); S.paw += petIncome()*dt;
   if (!document.hidden) S.playTime += dt;
   if(!modalOpen && !run.done) stepRun(dt); else run.t += dt;
   ensureAnimals(); updateAnimals(); checkCopper(); checkCatch();
@@ -2954,7 +3154,7 @@ function loop(now){
 
 function awayGain(sec){
   if(sec < 20) return 0;
-  return Math.floor(passive()*Math.min(sec,14400)*0.5);
+  return Math.floor(petIncome()*Math.min(sec,14400)*0.5);
 }
 var hiddenAt = 0;
 document.addEventListener('visibilitychange', function(){
@@ -2970,7 +3170,7 @@ document.addEventListener('visibilitychange', function(){
       renderRewards();
     }
     var g = awayGain(awaySec);
-    if(g > 0){ S.asphalt += g; toast('Welcome back! Your pets earned '+fmt(g)+' asphalt while you were away.'); }
+    if(g > 0){ S.paw += g; toast('Welcome back! Your pets earned '+fmt(g)+' Pawbucks while you were away.'); }
   }
 });
 window.addEventListener('pagehide', save);
@@ -2983,7 +3183,7 @@ syncRollBtn();
 updateHUD();
 (function(){
   var g = S.savedAt ? awayGain((Date.now()-S.savedAt)/1000) : 0;
-  if(g > 0){ S.asphalt += g; setTimeout(function(){ toast('Welcome back! Your pets earned '+fmt(g)+' asphalt while you were away.'); }, 700); }
+  if(g > 0){ S.paw += g; setTimeout(function(){ toast('Welcome back! Your pets earned '+fmt(g)+' Pawbucks while you were away.'); }, 700); }
 })();
 requestAnimationFrame(loop);
 
