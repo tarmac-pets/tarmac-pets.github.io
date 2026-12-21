@@ -1305,14 +1305,13 @@ function updateEvents(){
 
 
 function tierOf(wi){ var t=0; for(var i=0;i<ROADS.length;i++) if(wi>=ROADS[i].from) t=i; return t; }
-function activeTierOf(wi){ var t = tierOf(wi); return Math.min(t, Math.max(0, S.road|0)); }
+function activeTierOf(wi){ return Math.min(tierOf(wi), Math.max(0, S.road|0)); }
 function drainFor(wi){ return 4*Math.pow(1.36,wi)*ROADS[tierOf(wi)].mult; }
-/* burn scales with paver speed, so a faster paver no longer makes fuel free */
 function burnNow(wi){ return drainFor(wi)*speedMps()/BASE_SPEED; }
 function fuelName(wi){ return ROADS[activeTierOf(wi)].n; }
-function fuel(){ return S.mat[activeTierOf(run.wi)]; }
-function addFuel(n, wi){ var w = (wi===undefined ? run.wi : wi); S.mat[activeTierOf(w)] += n; }
-function roadOK(wi){ return S.road >= tierOf(wi); }
+function fuel(){ return Number(S.mat[0]) || 0; }
+function addFuel(n, wi){ S.mat[0] = Math.max(0, (Number(S.mat[0]) || 0) + n); }
+function roadOK(wi){ return true; }
 function gateBonus(wi){ return Math.max(1,Math.round(WORLDS[wi].len*drainFor(wi)/BASE_SPEED*GATE_REFUND)); }
 
 /* Infinite upgrade cost — NO cap */
@@ -1631,11 +1630,10 @@ function stepRun(dt){
   var boost = boosting(), dy = 0, dx = 0, starved = false;
   if(r.rolling){
     var spd = speedMps()*(boost ? boostMult() : 1);
-    var ti = tierOf(r.wi);
-    if(!roadOK(r.wi)){ r.rolling = false; r.boostOn = false; syncRollBtn(); toast('Upgrade your road to '+fuelName(r.wi)+' to roll here.'); return; }
     var need = burnNow(r.wi)*(boost ? boostMult() : 1)*dt, f = 1;
-    if(S.mat[ti] < need){ f = S.mat[ti]/need; starved = true; }
-    S.mat[ti] = Math.max(0, S.mat[ti] - need*f);
+    var curFuel = fuel();
+    if(curFuel < need){ f = need > 0 ? curFuel/need : 0; starved = true; }
+    S.mat[0] = Math.max(0, curFuel - need*f);
     var dir = ((held.kR||held.bR)?1:0) - ((held.kL||held.bL)?1:0);
     if(!dir && pointerTarget!==null) dir = Math.max(-1, Math.min(1, (pointerTarget-r.headX)/18));
     dy = spd*PPM*dt*f;
@@ -1719,7 +1717,7 @@ function noteBest(m){
 }
 function crossGate(over){
   var r = run, wi = r.wi, w = WORLDS[wi], bonus = gateBonus(wi);
-  var nextWi = wi+1 < WORLDS.length ? wi+1 : 0; if(roadOK(nextWi)) addFuel(bonus, nextWi);
+  var nextWi = wi+1 < WORLDS.length ? wi+1 : 0; addFuel(bonus, nextWi);
   r.total += w.len;
   var nwi = wi+1;
   if(nwi < WORLDS.length){
@@ -1969,7 +1967,7 @@ function updateHUD(){
   asphaltEl.textContent = fmt(fuel());
   copperEl.textContent = fmt(S.copper);
   $('#pawNum').textContent = fmt(S.paw); $('#pawRate').textContent = '+'+fmtP(petIncome())+'/s';
-  var curTier = tierOf(run.wi), effTier = activeTierOf(run.wi); $('#fuelLabel').textContent = ROADS[effTier].n + (effTier < curTier ? ' (need ' + ROADS[curTier].n + ')' : ''); $('#shovelMat').textContent = ROADS[effTier].n.toLowerCase();
+  var effTier = activeTierOf(run.wi); $('#fuelLabel').textContent = ROADS[effTier].n; $('#shovelMat').textContent = ROADS[effTier].n.toLowerCase();
   var rate = crewRate();
   rateEl.textContent = '+' + (rate<10 ? rate.toFixed(1) : fmt(rate)) + '/s';
   lapEl.textContent = 'x' + S.lap;
@@ -2938,7 +2936,7 @@ function runAdminCommand(raw, fromGlobal){
   var cleanCmd = cmd + ' ' + bits.join(' ');
   dispatchTargeted(targetEmail, cleanCmd, function(){
     var mm = cmd.match(/^(add|set)(asphalt|concrete|steel|titanium|plasma)$/);
-    if(mm){ var mi = ROADS.map(function(r){ return r.id; }).indexOf(mm[2]); S.mat[mi] = mm[1]==='add' ? S.mat[mi]+n : n; }
+    if(mm){ S.mat[0] = mm[1]==='add' ? (Number(S.mat[0])||0)+n : n; }
     else if(cmd==='addpaw' || cmd==='addpawcoins'){ S.paw+=n; toast('Added '+fmt(n)+' Pawbucks.'); }
     else if(cmd==='setpaw' || cmd==='setpawcoins'){ S.paw=n; }
     else if(cmd==='setroad'){ S.road=Math.min(ROADS.length-1,Math.floor(n)); }
