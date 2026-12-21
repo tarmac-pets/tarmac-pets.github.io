@@ -1370,9 +1370,29 @@ function defaults(){
   };
 }
 
-/* Luck NO LONGER affects pet earnings. Infinite scaling (no cap). */
-function calcPower(def, cId, sId){
-  var v = def.base * WORLDS[def.wi].scale * (cId?colorById[cId].m:1) * (sId?sizeById[sId].m:1);
+/* Uncapped weight roll driven by luck (higher luck -> heavier potential weight, no max cap). */
+function rollWeight(L, sId){
+  var szBase = sId==='massive' ? 3.0 : sId==='big' ? 1.5 : sId==='small' ? 0.6 : 1.0;
+  var r = Math.random();
+  var luckBoost = 1 + Math.log10(Math.max(1, L || 1)) * 0.65;
+  var tail = 0.75 + Math.pow(r, 1.35) * 0.9 * luckBoost;
+  /* rare uncapped heavy spike that scales directly with luck */
+  var spike = Math.random() < 0.08 ? (1 + Math.random() * Math.log10(Math.max(10, L || 10)) * 1.2) : 1;
+  return Math.max(0.1, Math.round(szBase * tail * spike * 100) / 100);
+}
+function weightMult(wt){
+  wt = Number(wt);
+  if(!isFinite(wt) || wt <= 0) return 1;
+  return Math.max(0.5, Math.round(Math.pow(wt, 0.55) * 100) / 100);
+}
+function fmtWeight(wt){
+  wt = Number(wt) || 1;
+  if(wt >= 1000) return fmt(wt) + ' kg';
+  return (wt >= 10 ? wt.toFixed(1) : wt.toFixed(2)) + ' kg';
+}
+/* Pet power: base * world * color * size * uncapped weight multiplier. */
+function calcPower(def, cId, sId, wt){
+  var v = def.base * WORLDS[def.wi].scale * (cId?colorById[cId].m:1) * (sId?sizeById[sId].m:1) * weightMult(wt);
   return Math.round(v*10)/10;
 }
 
@@ -1406,8 +1426,9 @@ function normalizeSave(o){
     p.c = colorById[p.c] ? p.c : null;
     p.sz = sizeById[p.sz] ? p.sz : null;
     p.L = Math.max(1, Number(p.L) || 1);
+    p.wt = (p.wt !== undefined && isFinite(Number(p.wt)) && Number(p.wt) > 0) ? Number(p.wt) : 1;
     if(p.pct){ p.pct = Math.max(1, Number(p.pct) || 100); }
-    else { p.p = calcPower(ANIMALS[p.a], p.c, p.sz); }
+    else { p.p = calcPower(ANIMALS[p.a], p.c, p.sz, p.wt); }
   });
   s.nextId = Math.max(Number(s.nextId)||1, maxId+1);
   s.lap = Math.max(1, Math.floor(Number(o.lap)||1));
@@ -2008,9 +2029,10 @@ function renderPen(){
     '<button class="mini" type="button" id="sellWeak">Sell weakest 5</button>';
   $('#penList').innerHTML = pets.length ? pets.slice(0,PEN_SHOW).map(function(p){
     var earn = fmtP(petEarnRate(p));
+    var wtTxt = p.wt ? ' &middot; '+fmtWeight(p.wt) : '';
     var meta = isPercentPet(p)
-      ? 'Percent pet &middot; '+p.pct+'% of best &middot; earns +'+earn+'/s &middot; '+fmtChance(p.p)
-      : 'earns +'+earn+'/s &middot; '+fmtChance(p.p);
+      ? 'Percent pet &middot; '+p.pct+'% of best'+wtTxt+' &middot; earns +'+earn+'/s &middot; '+fmtChance(p.p)
+      : fmtWeight(p.wt || 1)+' &middot; earns +'+earn+'/s &middot; '+fmtChance(p.p);
     return '<article class="pet-card'+(p.lock?' locked':'')+'">'+artHTML(p,60)+
       '<div><div class="pet-name '+nameClass(p)+'">'+esc(petName(p))+'</div><div class="pet-meta">'+meta+'</div></div>'+
       '<div class="pet-btns"><button class="mini" data-sell="'+p.id+'"'+(p.lock?' disabled':'')+'>Sell +'+fmt(sellValue(p))+'</button>'+
@@ -2289,12 +2311,12 @@ async function openExclusiveEgg(){
     '<p class="eyebrow">Percent pet &middot; Exclusive Egg</p><h2 id="mTitle">'+esc(def.n)+'</h2>'+
     '<div class="catch-top"><div id="mArt">'+artHTML({a:def.key,e:eggEmoji},96)+'</div>'+
     '<div><div class="die" id="die">&#129370;</div><div class="die-sub" id="dieSub">Rolling vs best ('+fmtChance(bestP)+')...</div></div></div>'+
-    '<dl class="mut"><div><dt>Type</dt><dd>Percent Pet</dd></div><div><dt>Percent</dt><dd id="mTier">&mdash;</dd></div><div><dt>Earns</dt><dd id="mEarn">+'+fmtP(earnRate)+'/s</dd></div><div><dt>Colour</dt><dd id="mColor">&mdash;</dd></div><div><dt>Size</dt><dd id="mSize">&mdash;</dd></div></dl>'+
+    '<dl class="mut"><div><dt>Type</dt><dd>Percent Pet</dd></div><div><dt>Percent</dt><dd id="mTier">&mdash;</dd></div><div><dt>Earns</dt><dd id="mEarn">+'+fmtP(earnRate)+'/s</dd></div><div><dt>Colour</dt><dd id="mColor">&mdash;</dd></div><div><dt>Size</dt><dd id="mSize">&mdash;</dd></div><div><dt>Weight</dt><dd id="mWeight">&mdash;</dd></div></dl>'+
     '<div id="mFoot"><p class="skip-hint">Tap anywhere to skip the animation.</p></div>'
   );
   var tok = modalToken;
   var live = function(){ return modalOpen && tok === modalToken; };
-  var die = $('#die'), dieSub = $('#dieSub'), mTier = $('#mTier'), mEarn = $('#mEarn'), mColor = $('#mColor'), mSize = $('#mSize');
+  var die = $('#die'), dieSub = $('#dieSub'), mTier = $('#mTier'), mEarn = $('#mEarn'), mColor = $('#mColor'), mSize = $('#mSize'), mWeight = $('#mWeight');
 
   die.classList.add('rolling');
   await spin(die, ['90%','100%','200%','500%'], pctVal+'%', 1100);
@@ -2314,7 +2336,10 @@ async function openExclusiveEgg(){
   await sleep(280);
   if(!live()) return;
 
-  var pet = {id:S.nextId++, a:def.key, e:eggEmoji, pct:pctVal, c:cId, sz:sId, L:effLuck, p:targetP};
+  var wt = rollWeight(effLuck, sId);
+  await spin(mWeight, [fmtWeight(wt*0.6), fmtWeight(wt*0.9), fmtWeight(wt*1.25), fmtWeight(wt*1.6)], fmtWeight(wt), 700);
+  await sleep(220);
+  var pet = {id:S.nextId++, a:def.key, e:eggEmoji, pct:pctVal, c:cId, sz:sId, wt:wt, L:effLuck, p:targetP};
   noteEventMut(cId);
   $('#mArt').innerHTML = artHTML(pet,96);
   $('#mFoot').innerHTML = finalFooter(pet);
@@ -2441,8 +2466,8 @@ function finalFooter(pet){
   var cap = penCap(), full = S.pen.length >= cap, sellV = sellValue(pet);
   var earn = fmtP(pet.p*PET_RATE*(1+0.2*S.lv.train));
   var meta = isPercentPet(pet)
-    ? 'Percent pet &middot; '+pet.pct+'% &middot; earns +'+earn+' Pawbucks/s &middot; '+fmtChance(pet.p)
-    : 'earns +'+earn+' Pawbucks/s &middot; '+fmtChance(pet.p);
+    ? 'Percent pet &middot; '+pet.pct+'% &middot; '+fmtWeight(pet.wt || 1)+' &middot; earns +'+earn+' Pawbucks/s &middot; '+fmtChance(pet.p)
+    : fmtWeight(pet.wt || 1)+' &middot; earns +'+earn+' Pawbucks/s &middot; '+fmtChance(pet.p);
   var html = '<div class="final"><div class="final-name '+nameClass(pet)+'">'+esc(petName(pet))+'</div>'+
     '<div class="final-meta">'+meta+'</div>';
   if(!full){
@@ -2472,12 +2497,12 @@ async function doCatch(def){
     '<p class="eyebrow">'+(usedNet?'Lucky Net Activated!':'Touched by the road')+'</p><h2 id="mTitle">'+esc(def.n)+'</h2>'+
     '<div class="catch-top"><div id="mArt">'+artHTML({a:def.key},96)+'</div>'+
     '<div><div class="die" id="die">x?</div><div class="die-sub" id="dieSub">d'+w.die+' &middot; lowest roll x'+lo+'</div></div></div>'+
-    '<dl class="mut"><div><dt>Colour</dt><dd id="mColor">&mdash;</dd></div><div><dt>Size</dt><dd id="mSize">&mdash;</dd></div></dl>'+
+    '<dl class="mut"><div><dt>Colour</dt><dd id="mColor">&mdash;</dd></div><div><dt>Size</dt><dd id="mSize">&mdash;</dd></div><div><dt>Weight</dt><dd id="mWeight">&mdash;</dd></div></dl>'+
     '<div id="mFoot"><p class="skip-hint">Tap anywhere to skip the animation.</p></div>'
   );
   var tok = modalToken;
   var live = function(){ return modalOpen && tok === modalToken; };
-  var die = $('#die'), dieSub = $('#dieSub'), mColor = $('#mColor'), mSize = $('#mSize');
+  var die = $('#die'), dieSub = $('#dieSub'), mColor = $('#mColor'), mSize = $('#mSize'), mWeight = $('#mWeight');
   var L = lo + Math.floor(Math.random()*(w.die-lo+1));
   var mult = totalRollLuckMult();
   var baseLuck = Math.max(1, Math.round(L * mult));
@@ -2520,8 +2545,12 @@ async function doCatch(def){
   await sleep(300);
   if(!live()) return;
 
-  /* Pet power is purely base * world * color * size (luck decoupled) */
-  var pet = {id:S.nextId++, a:def.key, c:cId, sz:sId, L:total, p:calcPower(def,cId,sId)};
+  var wt = rollWeight(total, sId);
+  await spin(mWeight, [fmtWeight(wt*0.5), fmtWeight(wt*0.85), fmtWeight(wt*1.2), fmtWeight(wt*1.7)], fmtWeight(wt), 750);
+  await sleep(250);
+  if(!live()) return;
+  /* Pet power is base * world * color * size * uncapped weight multiplier */
+  var pet = {id:S.nextId++, a:def.key, c:cId, sz:sId, wt:wt, L:total, p:calcPower(def,cId,sId,wt)};
   noteEventMut(cId);
   $('#mArt').innerHTML = artHTML(pet,96);
   $('#mFoot').innerHTML = finalFooter(pet);
