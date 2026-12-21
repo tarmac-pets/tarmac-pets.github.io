@@ -1370,15 +1370,14 @@ function defaults(){
   };
 }
 
-/* Uncapped weight roll driven by luck (higher luck -> heavier potential weight, no max cap). */
+/* Uncapped weight roll driven by luck (L^0.35 scaling with tighter variance so higher luck clearly rolls heavier). */
 function rollWeight(L, sId){
   var szBase = sId==='massive' ? 3.0 : sId==='big' ? 1.5 : sId==='small' ? 0.6 : 1.0;
-  var r = Math.random();
-  var luckBoost = 1 + Math.log10(Math.max(1, L || 1)) * 0.65;
-  var tail = 0.75 + Math.pow(r, 1.35) * 0.9 * luckBoost;
-  /* rare uncapped heavy spike that scales directly with luck */
-  var spike = Math.random() < 0.08 ? (1 + Math.random() * Math.log10(Math.max(10, L || 10)) * 1.2) : 1;
-  return Math.max(0.1, Math.round(szBase * tail * spike * 100) / 100);
+  var effL = Math.max(1, Number(L) || 1);
+  var luckScale = Math.pow(effL, 0.35);
+  var variance = 0.85 + Math.random() * 0.30; /* 0.85x - 1.15x around the luck-based weight */
+  var spike = Math.random() < 0.08 ? (1.25 + Math.random() * 0.75) : 1;
+  return Math.max(0.1, Math.round(szBase * luckScale * variance * spike * 100) / 100);
 }
 function weightMult(wt){
   wt = Number(wt);
