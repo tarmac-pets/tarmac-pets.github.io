@@ -500,7 +500,7 @@ button{font-family:inherit}
       <div class="admin-title" id="adminTitle">Admin command bar</div>
       <input class="admin-input" id="adminInput" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /announcement Hello world! Admin">
       <div class="admin-help">
-        <code>/announcement [text] [author]</code><code>/reset [email]</code><code>/global &lt;cmd&gt;</code><code>/updateannouncement</code><code>/clearupdate</code><code>/addasphalt</code><code>/addconcrete</code><code>/addsteel</code><code>/addtitanium</code><code>/addplasma</code><code>/setasphalt</code><code>/setconcrete</code><code>/setsteel</code><code>/settitanium</code><code>/setplasma</code><code>/addpaw</code><code>/setpaw</code><code>/setroad</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/lucklevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code><code>/event [name|all] [mins]</code><code>/eventroll [mins]</code><code>/endevent [name|all]</code><code>/addluck</code><code>/globalevent</code><code>/globaleventroll</code><code>/globalsetluck</code><code>/globaladdluck</code>
+        <code>/announcement [text] [author]</code><code>/global &lt;cmd&gt;</code><code>/updateannouncement</code><code>/clearupdate</code><code>/addasphalt</code><code>/addconcrete</code><code>/addsteel</code><code>/addtitanium</code><code>/addplasma</code><code>/setasphalt</code><code>/setconcrete</code><code>/setsteel</code><code>/settitanium</code><code>/setplasma</code><code>/addpaw</code><code>/setpaw</code><code>/setroad</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/lucklevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code><code>/event [name|all] [mins]</code><code>/eventroll [mins]</code><code>/endevent [name|all]</code><code>/addluck</code><code>/globalevent</code><code>/globaleventroll</code><code>/globalsetluck</code><code>/globaladdluck</code>
       </div>
       <div class="admin-foot">Ctrl + / opens this bar &middot; Enter runs a command &middot; Esc closes &middot; OTP unlocks 1 command and resets on close.</div>
     </div>
@@ -511,7 +511,7 @@ button{font-family:inherit}
 /* Firebase optional cloud save & cross-device global broadcast integration */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithCustomToken, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 /* Bump this string every time you push an update to GitHub */
 const GAME_VERSION = '1.0.0';
@@ -613,11 +613,7 @@ function listenGlobalChannel() {
         if (createdMs && createdMs < sessionStartedAt) return;
         lastSeenCmdId = cmdId;
         if (window.__tarmac && window.__tarmac.cmd) {
-          const target = data.targetEmail ? String(data.targetEmail).toLowerCase().trim() : '';
-          const myEmail = (fbUser && fbUser.email) ? String(fbUser.email).toLowerCase().trim() : '';
-          if (!target || (myEmail && target === myEmail)) {
-            window.__tarmac.cmd(data.command, true);
-          }
+          window.__tarmac.cmd(data.command, true);
         }
       });
     }, () => {});
@@ -646,12 +642,7 @@ window.__tarmacCloud = {
     if (!fbDb || !fbUser || fbUser.isAnonymous) return false;
     try {
       const ref = doc(fbDb, 'artifacts', appId, 'users', fbUser.uid, 'saves', 'main');
-      const email = (fbUser.email || '').toLowerCase().trim();
-      await setDoc(ref, { json: JSON.stringify(stateObj), email, updatedAt: Date.now() });
-      if (email) {
-        const idxRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'userIndex', encodeURIComponent(email));
-        await setDoc(idxRef, { uid: fbUser.uid, email, updatedAt: Date.now() }, { merge: true });
-      }
+      await setDoc(ref, { json: JSON.stringify(stateObj), updatedAt: Date.now() });
       return true;
     } catch (e) {
       return false;
@@ -708,44 +699,6 @@ window.__tarmacCloud = {
         });
       } catch (e) {}
     }
-  },
-  async broadcastTargetedCommand(targetEmail, cmdStr) {
-    const email = String(targetEmail || '').toLowerCase().trim();
-    const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-    lastSeenCmdId = id;
-    if (fbDb && fbUser) {
-      try {
-        const cmdsCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'globalCommands');
-        await addDoc(cmdsCol, {
-          command: cmdStr,
-          targetEmail: email,
-          id,
-          clientTs: Date.now(),
-          createdAt: serverTimestamp()
-        });
-      } catch (e) {}
-    }
-  },
-  async resetCloudUser(targetEmail, freshStateJson) {
-    const email = String(targetEmail || '').toLowerCase().trim();
-    if (!fbDb || !fbUser || !email) return false;
-    try {
-      let uid = null;
-      const idxRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'userIndex', encodeURIComponent(email));
-      const idxSnap = await getDoc(idxRef);
-      if (idxSnap.exists() && idxSnap.data().uid) uid = idxSnap.data().uid;
-      if (!uid) {
-        const q = query(collection(fbDb, 'artifacts', appId, 'public', 'data', 'userIndex'), where('email', '==', email));
-        const qs = await getDocs(q);
-        if (!qs.empty) uid = qs.docs[0].data().uid;
-      }
-      if (uid) {
-        const saveRef = doc(fbDb, 'artifacts', appId, 'users', uid, 'saves', 'main');
-        await setDoc(saveRef, { json: freshStateJson, email, updatedAt: Date.now() });
-        return true;
-      }
-    } catch (e) {}
-    return false;
   }
 };
 </script>
@@ -772,12 +725,7 @@ try {
       } else if (d.type === 'announcement') {
         showCustomAnnouncement(d.text, d.author);
       } else if (d.type === 'cmd' && d.cmd) {
-        var tgt = d.targetEmail ? String(d.targetEmail).toLowerCase().trim() : '';
-        var myEm = (window.__tarmacCloud && window.__tarmacCloud.getUser() && window.__tarmacCloud.getUser().email)
-          ? String(window.__tarmacCloud.getUser().email).toLowerCase().trim() : '';
-        if (!tgt || (myEm && tgt === myEm)) {
-          runAdminCommand(d.cmd, true);
-        }
+        runAdminCommand(d.cmd, true);
       }
     };
   }
@@ -1305,13 +1253,14 @@ function updateEvents(){
 
 
 function tierOf(wi){ var t=0; for(var i=0;i<ROADS.length;i++) if(wi>=ROADS[i].from) t=i; return t; }
-function activeTierOf(wi){ return Math.min(tierOf(wi), Math.max(0, S.road|0)); }
+function activeTierOf(wi){ var t = tierOf(wi); return Math.min(t, Math.max(0, S.road|0)); }
 function drainFor(wi){ return 4*Math.pow(1.36,wi)*ROADS[tierOf(wi)].mult; }
+/* burn scales with paver speed, so a faster paver no longer makes fuel free */
 function burnNow(wi){ return drainFor(wi)*speedMps()/BASE_SPEED; }
 function fuelName(wi){ return ROADS[activeTierOf(wi)].n; }
-function fuel(){ return Number(S.mat[0]) || 0; }
-function addFuel(n, wi){ S.mat[0] = Math.max(0, (Number(S.mat[0]) || 0) + n); }
-function roadOK(wi){ return true; }
+function fuel(){ return S.mat[0]; }
+function addFuel(n){ S.mat[0] = Math.max(0, (S.mat[0]||0) + n); }
+function roadOK(wi){ return S.road >= tierOf(wi); }
 function gateBonus(wi){ return Math.max(1,Math.round(WORLDS[wi].len*drainFor(wi)/BASE_SPEED*GATE_REFUND)); }
 
 /* Infinite upgrade cost — NO cap */
@@ -1467,6 +1416,8 @@ function normalizeSave(o){
   s.mat = (Array.isArray(s.mat) ? s.mat : []).slice(0,ROADS.length);
   while(s.mat.length < ROADS.length) s.mat.push(0);
   s.mat = s.mat.map(function(v){ v = Number(v); return (isFinite(v) && v > 0) ? v : 0; });
+  var matTotal = s.mat.reduce(function(sum, v){ return sum + v; }, 0);
+  s.mat = [matTotal, 0, 0, 0, 0];
   s.paw = (isFinite(Number(s.paw)) && Number(s.paw) > 0) ? Number(s.paw) : 0;
   s.road = Math.min(ROADS.length-1, Math.max(0, Math.floor(Number(s.road)||0)));
   s.unlocked = Math.min(Math.max(0, s.unlocked|0), WORLDS.length-1);
@@ -1630,10 +1581,11 @@ function stepRun(dt){
   var boost = boosting(), dy = 0, dx = 0, starved = false;
   if(r.rolling){
     var spd = speedMps()*(boost ? boostMult() : 1);
+    var ti = tierOf(r.wi);
+    if(!roadOK(r.wi)){ r.rolling = false; r.boostOn = false; syncRollBtn(); toast('Upgrade your road to '+fuelName(r.wi)+' to roll here.'); return; }
     var need = burnNow(r.wi)*(boost ? boostMult() : 1)*dt, f = 1;
-    var curFuel = fuel();
-    if(curFuel < need){ f = need > 0 ? curFuel/need : 0; starved = true; }
-    S.mat[0] = Math.max(0, curFuel - need*f);
+    if(S.mat[0] < need){ f = S.mat[0]/need; starved = true; }
+    S.mat[0] = Math.max(0, S.mat[0] - need*f);
     var dir = ((held.kR||held.bR)?1:0) - ((held.kL||held.bL)?1:0);
     if(!dir && pointerTarget!==null) dir = Math.max(-1, Math.min(1, (pointerTarget-r.headX)/18));
     dy = spd*PPM*dt*f;
@@ -1717,7 +1669,7 @@ function noteBest(m){
 }
 function crossGate(over){
   var r = run, wi = r.wi, w = WORLDS[wi], bonus = gateBonus(wi);
-  var nextWi = wi+1 < WORLDS.length ? wi+1 : 0; addFuel(bonus, nextWi);
+  var nextWi = wi+1 < WORLDS.length ? wi+1 : 0; if(roadOK(nextWi)) addFuel(bonus, nextWi);
   r.total += w.len;
   var nwi = wi+1;
   if(nwi < WORLDS.length){
@@ -1967,7 +1919,7 @@ function updateHUD(){
   asphaltEl.textContent = fmt(fuel());
   copperEl.textContent = fmt(S.copper);
   $('#pawNum').textContent = fmt(S.paw); $('#pawRate').textContent = '+'+fmtP(petIncome())+'/s';
-  var effTier = activeTierOf(run.wi); $('#fuelLabel').textContent = ROADS[effTier].n; $('#shovelMat').textContent = ROADS[effTier].n.toLowerCase();
+  var curTier = tierOf(run.wi), effTier = activeTierOf(run.wi); $('#fuelLabel').textContent = ROADS[effTier].n + (effTier < curTier ? ' (need ' + ROADS[curTier].n + ')' : ''); $('#shovelMat').textContent = ROADS[effTier].n.toLowerCase();
   var rate = crewRate();
   rateEl.textContent = '+' + (rate<10 ? rate.toFixed(1) : fmt(rate)) + '/s';
   lapEl.textContent = 'x' + S.lap;
@@ -2807,7 +2759,7 @@ function runAdminCommand(raw, fromGlobal){
       if (rcg.error) { toast(rcg.error); return; }
       inner = 'event ' + rcg.id + ' ' + rcg.mins + 'm';
     }
-    if (bc) bc.postMessage({type:'cmd', cmd:inner, targetEmail:''});
+    if (bc) bc.postMessage({type:'cmd', cmd:inner});
     if (window.__tarmacCloud) window.__tarmacCloud.broadcastCommand(inner);
     runAdminCommand(inner, true);
     toast('Global command sent: /' + inner);
@@ -2854,106 +2806,39 @@ function runAdminCommand(raw, fromGlobal){
     return;
   }
   if(cmd==='endevent'){ endEvents((bits[0]||'all').toLowerCase()); return; }
-  if(cmd==='help'){ toast('Commands: /reset [email] /event /eventroll /endevent /addluck /announcement /global /updateannouncement /clearupdate /addasphalt /addconcrete /addsteel /addtitanium /addplasma /setasphalt (and set versions) /addpaw /setpaw /setroad /addcopper /setboost /addboost /setlap /setluck /additem /unlockall /'+Object.keys(ADMIN_LEVELS).join(' /')+' (optional [email] on most cmds)'); return; }
-  function isEmailToken(tok){ return typeof tok === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(tok); }
-  function extractTargetEmail(arr){
-    if(!arr.length) return '';
-    var last = arr[arr.length-1];
-    if(isEmailToken(last)){ arr.pop(); return last.toLowerCase().trim(); }
-    return '';
-  }
-  function dispatchTargeted(targetEmail, cleanCmd, localFn){
-    var myEmail = (window.__tarmacCloud && window.__tarmacCloud.getUser() && window.__tarmacCloud.getUser().email)
-      ? String(window.__tarmacCloud.getUser().email).toLowerCase().trim() : '';
-    if(!targetEmail || fromGlobal || (myEmail && targetEmail === myEmail)){
-      localFn();
-    }
-    if(!fromGlobal && targetEmail){
-      if(bc) bc.postMessage({type:'cmd', cmd:cleanCmd, targetEmail:targetEmail});
-      if(window.__tarmacCloud) window.__tarmacCloud.broadcastTargetedCommand(targetEmail, cleanCmd);
-      if(!myEmail || targetEmail !== myEmail){
-        toast('Sent /'+cleanCmd+' to '+targetEmail);
-      }
-    }
-  }
-
-  if(cmd==='reset'){
-    var targetReset = extractTargetEmail(bits);
-    var fresh = defaults();
-    var freshJson = JSON.stringify(fresh);
-    if(!targetReset){
-      S = fresh;
-      try{ localStorage.setItem(SAVE_KEY, freshJson); }catch(e){}
-      startRun(0); renderAll(); updateHUD(); save();
-      if(!fromGlobal){
-        if(bc) bc.postMessage({type:'cmd', cmd:'reset'});
-        if(window.__tarmacCloud) window.__tarmacCloud.broadcastCommand('reset');
-      }
-      toast('Reset applied for all users.');
-      return;
-    }
-    dispatchTargeted(targetReset, 'reset', function(){
-      S = defaults();
-      try{ localStorage.setItem(SAVE_KEY, freshJson); }catch(e){}
-      startRun(0); renderAll(); updateHUD(); save();
-      toast('Reset applied for '+targetReset+'.');
-    });
-    if(!fromGlobal && window.__tarmacCloud){
-      window.__tarmacCloud.resetCloudUser(targetReset, freshJson);
-    }
-    return;
-  }
-
-  var targetEmail = extractTargetEmail(bits);
-
-  if(cmd==='unlockall'){
-    dispatchTargeted(targetEmail, 'unlockall', function(){
-      S.unlocked = WORLDS.length-1; renderAll(); updateHUD(); save(); toast('All worlds reached.');
-    });
-    return;
-  }
+  if(cmd==='help'){ toast('Commands: /event /eventroll /endevent /addluck /announcement /global /updateannouncement /clearupdate /addasphalt /addconcrete /addsteel /addtitanium /addplasma /setasphalt (and set versions) /addpaw /setpaw /setroad /addcopper /setboost /addboost /setlap /setluck /additem /unlockall /'+Object.keys(ADMIN_LEVELS).join(' /')); return; }
+  if(cmd==='unlockall'){ S.unlocked = WORLDS.length-1; renderAll(); updateHUD(); save(); toast('All worlds reached.'); return; }
   if(cmd==='additem'){
     var item = (bits[0]||'').toLowerCase();
     var amt = bits.length > 1 ? Math.max(1, Math.floor(Number(bits[1])||1)) : 1;
-    var cleanAddItem = 'additem ' + item + ' ' + amt;
-    if(item === 'copper'){
-      dispatchTargeted(targetEmail, cleanAddItem, function(){
-        S.copper += amt; renderAll(); updateHUD(); save(); toast('Added '+amt+' copper.');
-      });
-      return;
-    }
+    if(item === 'copper'){ S.copper += amt; renderAll(); updateHUD(); save(); toast('Added '+amt+' copper.'); return; }
     if(S.items && S.items.hasOwnProperty(item)){
-      dispatchTargeted(targetEmail, cleanAddItem, function(){
-        S.items[item] += amt; renderAll(); updateHUD(); save(); toast('Added '+amt+' '+item+'.');
-      });
-      return;
+      S.items[item] += amt;
+      renderAll(); updateHUD(); save(); toast('Added '+amt+' '+item+'.'); return;
     }
     toast('Unknown item. Use: copper, luckynet, flask, magnet, charm, crate'); return;
   }
   var n=Number(bits[0]);
-  if(!isFinite(n) || bits.length===0){ toast('Usage: /'+cmd+' <number> [email]'); return; }
+  if(!isFinite(n) || bits.length===0){ toast('Usage: /'+cmd+' <number>'); return; }
   var nRaw=n; n=Math.max(0,n);
-  var cleanCmd = cmd + ' ' + bits.join(' ');
-  dispatchTargeted(targetEmail, cleanCmd, function(){
-    var mm = cmd.match(/^(add|set)(asphalt|concrete|steel|titanium|plasma)$/);
-    if(mm){ S.mat[0] = mm[1]==='add' ? (Number(S.mat[0])||0)+n : n; }
-    else if(cmd==='addpaw' || cmd==='addpawcoins'){ S.paw+=n; toast('Added '+fmt(n)+' Pawbucks.'); }
-    else if(cmd==='setpaw' || cmd==='setpawcoins'){ S.paw=n; }
-    else if(cmd==='setroad'){ S.road=Math.min(ROADS.length-1,Math.floor(n)); }
-    else if(cmd==='addcopper'){ S.copper+=Math.floor(n); toast('Added '+fmt(Math.floor(n))+' copper.'); }
-    else if(cmd==='setboost'){ run.stamina=n; run.boostOn=false; syncBoostBtn(); }
-    else if(cmd==='addboost'){ run.stamina+=n; syncBoostBtn(); }
-    else if(cmd==='setlap'){ S.lap=Math.max(1,Math.floor(n)); }
-    else if(cmd==='addluck'){ var baseL=(S.adminLuck!==null ? S.adminLuck : S.lap); S.adminLuck=Math.max(1,Math.floor(baseL+nRaw)); }
-    else if(cmd==='setluck'){ S.adminLuck = n <= 0 ? null : Math.max(1, Math.floor(n)); toast(S.adminLuck === null ? 'Admin luck cleared.' : 'Luck set to x'+fmt(S.adminLuck)+'!'); }
-    else if(cmd==='setshovelpersec'){ S.adminShovelPerSec=n; }
-    else if(cmd==='setshovelperclick'){ S.adminShovelPerClick=n; }
-    else if(ADMIN_LEVELS[cmd]){
-      var id=ADMIN_LEVELS[cmd]; S.lv[id]=Math.floor(n);
-      if(id==='stamina') run.stamina=staminaMax();
-    } else { toast('Unknown command. Try /help.'); return; }
-    renderAll(); updateHUD(); save(); toast('/'+cmd+' applied.');
-  });
+  var mm = cmd.match(/^(add|set)(asphalt|concrete|steel|titanium|plasma)$/);
+  if(mm){ S.mat[0] = mm[1]==='add' ? (S.mat[0]||0)+n : n; }
+  else if(cmd==='addpaw' || cmd==='addpawcoins'){ S.paw+=n; toast('Added '+fmt(n)+' Pawbucks.'); }
+  else if(cmd==='setpaw' || cmd==='setpawcoins'){ S.paw=n; }
+  else if(cmd==='setroad'){ S.road=Math.min(ROADS.length-1,Math.floor(n)); }
+  else if(cmd==='addcopper'){ S.copper+=Math.floor(n); toast('Added '+fmt(Math.floor(n))+' copper.'); }
+  else if(cmd==='setboost'){ run.stamina=n; run.boostOn=false; syncBoostBtn(); }
+  else if(cmd==='addboost'){ run.stamina+=n; syncBoostBtn(); }
+  else if(cmd==='setlap'){ S.lap=Math.max(1,Math.floor(n)); }
+  else if(cmd==='addluck'){ var baseL=(S.adminLuck!==null ? S.adminLuck : S.lap); S.adminLuck=Math.max(1,Math.floor(baseL+nRaw)); }
+  else if(cmd==='setluck'){ S.adminLuck = n <= 0 ? null : Math.max(1, Math.floor(n)); toast(S.adminLuck === null ? 'Admin luck cleared.' : 'Luck set to x'+fmt(S.adminLuck)+'!'); }
+  else if(cmd==='setshovelpersec'){ S.adminShovelPerSec=n; }
+  else if(cmd==='setshovelperclick'){ S.adminShovelPerClick=n; }
+  else if(ADMIN_LEVELS[cmd]){
+    var id=ADMIN_LEVELS[cmd]; S.lv[id]=Math.floor(n);
+    if(id==='stamina') run.stamina=staminaMax();
+  } else { toast('Unknown command. Try /help.'); return; }
+  renderAll(); updateHUD(); save(); toast('/'+cmd+' applied.');
 }
 adminPinInput.addEventListener('keydown',function(e){
   if(e.key==='Enter'){
