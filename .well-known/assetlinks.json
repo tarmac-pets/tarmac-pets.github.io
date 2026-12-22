@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.tarmac_pets.twa",
+        "sha256_cert_fingerprints": ["DF:30:46:08:2A:6C:7D:7D:E5:53:E6:A8:32:3B:37:73:61:FA:45:03:7B:CC:67:C6:B3:4B:35:8D:5E:7B:BF:AB"]
+      }
+    }]
