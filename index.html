@@ -9,6 +9,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<script>
+/* PayPal popup coming back: hand the order to the game window, then close before the game loads here */
+(function(){
+  try {
+    var q = new URLSearchParams(location.search);
+    if (!q.get('token') || !localStorage.getItem('tp_popup')) return;
+    localStorage.removeItem('tp_popup');
+    if (q.get('PayerID')) localStorage.setItem('tp_paid', q.get('token'));
+    window.stop(); window.close();
+  } catch (e) {}
+})();
+</script>
 <style>
 :root{
   --bg:#14161a; --panel:#1b1e24; --panel2:#252932; --line:#333844; --fg:#eef0f4; --muted:#a3abb8;
@@ -622,9 +634,16 @@ window.__tarmacCloud = {
     if (!fbAuth) throw new Error('Login is not configured.');
     await signInWithPopup(fbAuth, new GoogleAuthProvider());
   },
-  async buy(pack) { location.href = (await api('/create', { pack })).url; },
-  async claim() {
-    const url = new URL(location.href), order = url.searchParams.get('token');
+  async buy(pack) {
+    const popup = window.open('about:blank', 'paypal', 'width=480,height=720');
+    try {
+      const { url } = await api('/create', { pack });
+      if (popup) { localStorage.setItem('tp_popup', '1'); popup.location.href = url; }
+      else { localStorage.removeItem('tp_popup'); location.href = url; }
+    } catch (e) { if (popup) popup.close(); throw e; }
+  },
+  async claim(paidOrder) {
+    const url = new URL(location.href), order = paidOrder || url.searchParams.get('token');
     if (order) {
       await api('/capture', { order });
       history.replaceState(null, '', url.pathname);
@@ -1363,9 +1382,9 @@ var REWARD_STEPS = [
   {id:'r4',  sec:600,  label:'10 mins', title:'Stamina Refill +50%',     desc:'Full stamina refill + +50% max stamina this run.'},
   {id:'r5',  sec:900,  label:'15 mins', title:'Asphalt + 5 Copper',      desc:'Bonus asphalt (+30s, min 500) + 5 Copper.'},
   {id:'r6',  sec:1200, label:'20 mins', title:'x3 Shovel (5 min)',       desc:'Triple your shovel yield for 5 minutes.'},
-  {id:'r7',  sec:1800, label:'30 mins', title:'x2 Luck (5m) + 10 Cu',    desc:'Double roll luck for 5 minutes + 10 Copper.'},
+  {id:'r7',  sec:1800, label:'30 mins', title:'x2 Luck (5m) + 10 Copper',    desc:'Double roll luck for 5 minutes + 10 Copper.'},
   {id:'r8',  sec:2700, label:'45 mins', title:'Asphalt + 15 Copper',     desc:'Bonus asphalt (+60s, min 1,500) + 15 Copper.'},
-  {id:'r9',  sec:3600, label:'1 hr',    title:'x5 Luck (3m) + 20 Cu',    desc:'x5 roll luck for 3 minutes + 20 Copper.'},
+  {id:'r9',  sec:3600, label:'1 hr',    title:'x5 Luck (3m) + 20 Copper',    desc:'x5 roll luck for 3 minutes + 20 Copper.'},
   {id:'r10', sec:5400, label:'1.5 hrs', title:'x5 Shovel (10m) + Bonus', desc:'x5 shovel (10m) + 30 Copper + dynamic asphalt (+90s).'},
   {id:'r11', sec:7200, label:'2 hrs',   title:'Lucky Net (x999)',        desc:'Queues x999 luck for your next catch! Restarts ladder.'}
 ];
@@ -1891,7 +1910,7 @@ function draw(){
     ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(c.x, y + bob, 12, 0, 6.2832); ctx.fill();
     ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.fillStyle = '#451a03'; ctx.font = '800 12px "Barlow Condensed",Arial Narrow,sans-serif';
-    ctx.fillText('Cu', c.x, y + bob + 0.5);
+    ctx.fillText('Copper', c.x, y + bob + 0.5);
   });
 
   if(bo){
@@ -3056,6 +3075,13 @@ updateHUD();
 requestAnimationFrame(loop);
 
 /* smoke-test hook */
+window.addEventListener('storage', function(e){
+  if(e.key !== 'tp_paid' || !e.newValue) return;
+  localStorage.removeItem('tp_paid');
+  window.__tarmacCloud.claim(e.newValue).then(function(n){
+    if(n > 0){ S.copper += n; save(); renderAll(); updateHUD(); toast('Purchased ' + n + ' copper added!'); }
+  }).catch(function(err){ toast(err.message); });
+});
 window.__tarmacBoot = { cmd: runAdminCommand, setAdmin: function(v){
   isAdmin = v; $('#adminBtn').hidden = !v; if(!v) closeAdmin();
 }};
