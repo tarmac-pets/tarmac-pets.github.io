@@ -495,7 +495,7 @@ button{font-family:inherit}
       <div class="admin-title" id="adminTitle">Admin command bar</div>
       <input class="admin-input" id="adminInput" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /announcement Hello world! Admin">
       <div class="admin-help">
-        <code>/announcement [text] [author]</code><code>/global &lt;cmd&gt;</code><code>/updateannouncement</code><code>/clearupdate</code><code>/mutate &lt;name&gt; [all]</code><code>/addasphalt</code><code>/addconcrete</code><code>/addsteel</code><code>/addtitanium</code><code>/addplasma</code><code>/setasphalt</code><code>/setconcrete</code><code>/setsteel</code><code>/settitanium</code><code>/setplasma</code><code>/addpaw</code><code>/setpaw</code><code>/setroad</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/lucklevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code><code>/event [name|all] [mins]</code><code>/eventroll [mins]</code><code>/endevent [name|all]</code><code>/addluck</code><code>/globalevent</code><code>/globaleventroll</code><code>/globalsetluck</code><code>/globaladdluck</code>
+        <code>/announcement [text] [author]</code><code>/global &lt;cmd&gt;</code><code>/updateannouncement</code><code>/clearupdate</code><code>/mutate &lt;name&gt; [all]</code><code>/addasphalt</code><code>/addconcrete</code><code>/addsteel</code><code>/addtitanium</code><code>/addplasma</code><code>/setasphalt</code><code>/setconcrete</code><code>/setsteel</code><code>/settitanium</code><code>/setplasma</code><code>/addpaw</code><code>/setpaw</code><code>/setroad</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/lucklevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code><code>/event [name|all] [mins]</code><code>/eventroll [mins]</code><code>/endevent [name|all]</code><code>/addluck</code><code>/globalevent</code><code>/globaleventroll</code><code>/globalsetluck</code><code>/globaladdluck</code><code>/multimutationchance reset/[chance]</code>
       </div>
       <div class="admin-foot">Ctrl + / opens this bar &middot; Enter runs a command &middot; Esc closes</div>
     </div>
@@ -1392,7 +1392,7 @@ var REWARD_STEPS = [
 
 function defaults(){
   return {
-    paw:0, mat:[60,0,0,0,0], road:0, copper:0, items:defaultItems(), adminLuck:null,
+    paw:0, mat:[60,0,0,0,0], road:0, copper:0, items:defaultItems(), adminLuck:null, adminMultiChance:null,
     lv:{shovel:0,crew:0,train:0,luck:0,width:0,speed:0,dice:0,pen:0,boost:0,stamina:0,multi:0},
     adminShovelPerSec:null, adminShovelPerClick:null, pen:[], dex:{}, lap:1, unlocked:0, startWorld:0,
     auto:false, buyMode:1, nextId:1, stats:{caught:0,best:null,bestM:0,laps:0}, savedAt:0,
@@ -1442,6 +1442,7 @@ function normalizeSave(o){
   s.items = Object.assign(defaultItems(), o.items||{});
   Object.keys(defaultItems()).forEach(function(k){ s.items[k] = Math.max(0, Math.floor(Number(s.items[k])||0)); });
   s.adminLuck = (o.adminLuck !== undefined && o.adminLuck !== null && isFinite(o.adminLuck)) ? Math.max(1, Number(o.adminLuck)) : null;
+  s.adminMultiChance = (o.adminMultiChance !== undefined && o.adminMultiChance !== null && isFinite(o.adminMultiChance)) ? Math.max(0, Math.min(1, Number(o.adminMultiChance))) : null;
   s.stats = Object.assign(defaults().stats, o.stats||{});
   s.dex = (o.dex && typeof o.dex==='object') ? o.dex : {};
   s.buffs = Object.assign({luck2x:0,luck5x:0,luck10x:0,shovel2x:0,shovel3x:0,shovel5x:0}, o.buffs||{});
@@ -1568,9 +1569,10 @@ function rollColor(L){ return pick([{id:null,w:1000}].concat(colorItems(L))); }
 /* 1% fixed chance (never upgradeable) for a pet to get as many mutations as your Multi-mutation level allows.
    Event mutations can be part of the mix only while their event is on. */
 var MULTI_CHANCE = 0.01;
+function multiMutationChance(){ return S.adminMultiChance === null ? MULTI_CHANCE : S.adminMultiChance; }
 function rollMulti(L){
   var cId = rollColor(L), max = 1 + S.lv.multi, x = [];
-  if(max < 2 || Math.random() >= MULTI_CHANCE) return {c:cId, x:x};
+  if(max < 2 || Math.random() >= multiMutationChance()) return {c:cId, x:x};
   var pool = colorItems(L).filter(function(m){ return m.id !== cId; });
   function take(){ var id = pick(pool); pool = pool.filter(function(m){ return m.id !== id; }); return id; }
   if(!cId) cId = take();
@@ -2846,7 +2848,7 @@ function runAdminCommand(raw, fromGlobal){
     return;
   }
   if(cmd==='endevent'){ endEvents((bits[0]||'all').toLowerCase()); return; }
-  if(cmd==='help'){ toast('Commands: /event /eventroll /endevent /addluck /announcement /global /updateannouncement /clearupdate /addasphalt /addconcrete /addsteel /addtitanium /addplasma /setasphalt (and set versions) /addpaw /setpaw /setroad /addcopper /setboost /addboost /setlap /setluck /additem /unlockall /'+Object.keys(ADMIN_LEVELS).join(' /')); return; }
+  if(cmd==='help'){ toast('Commands: /event /eventroll /endevent /addluck /announcement /global /updateannouncement /clearupdate /addasphalt /addconcrete /addsteel /addtitanium /addplasma /setasphalt (and set versions) /addpaw /setpaw /setroad /addcopper /setboost /addboost /setlap /setluck /additem /unlockall /multimutationchance reset|[chance]% /'+Object.keys(ADMIN_LEVELS).join(' /')); return; }
   if(cmd==='mutate'){
     var mc = colorById[(bits[0]||'').toLowerCase()];
     if(!mc){ toast('Mutations: ' + EVENTS.map(function(e){ return e.mut.id; }).join(', ')); return; }
@@ -2854,6 +2856,23 @@ function runAdminCommand(raw, fromGlobal){
     if(bits[1]!=='all') list = list.slice(0,1);
     list.forEach(function(p){ p.c = mc.id; p.x = []; if(!p.pct) p.p = calcPower(ANIMALS[p.a], p.c, p.sz, p.wt); });
     syncPercentPets(); renderAll(); updateHUD(); save(); toast(mc.n + ' applied to ' + list.length + ' pet(s).'); return;
+  }
+  if(cmd==='multimutationchance'){
+    var chanceArg = (bits[0] || '').toLowerCase();
+    if(chanceArg === 'reset'){
+      S.adminMultiChance = null;
+      renderAll(); updateHUD(); save();
+      toast('Multi-mutation chance reset to the default 1%.');
+      return;
+    }
+    if(bits.length !== 1 || !isFinite(Number(bits[0])) || Number(bits[0]) < 0 || Number(bits[0]) > 100){
+      toast('Usage: /multimutationchance reset OR /multimutationchance [0-100] (percent)');
+      return;
+    }
+    S.adminMultiChance = Number(bits[0]) / 100;
+    renderAll(); updateHUD(); save();
+    toast('Multi-mutation chance set to ' + Number(bits[0]) + '%.');
+    return;
   }
   if(cmd==='unlockall'){ S.unlocked = WORLDS.length-1; renderAll(); updateHUD(); save(); toast('All worlds reached.'); return; }
   if(cmd==='additem'){
