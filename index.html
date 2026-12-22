@@ -187,11 +187,12 @@ button{font-family:inherit}
 .rew-btn{min-height:38px;font-size:15px;padding:6px 12px;border-radius:7px}
 .rew-btn.claim{background:var(--ok);color:#062111}
 
-/* pet art and mutations (27 total) */
+/* pet art */
 .pet-art{--a:64px;--c1:#3b414d;--c2:#262a31;--sz:1;width:var(--a);height:var(--a);border-radius:12px;display:grid;place-items:center;position:relative;overflow:hidden;background:linear-gradient(145deg,var(--c1),var(--c2));flex:none}
 .pet-art .emoji{font-size:calc(var(--a)*.5);line-height:1;transform:scale(var(--sz));filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));font-family:var(--emoji);position:relative}
+.mix{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(145deg,var(--c1),var(--c2))}
+.pet-art .emoji{z-index:1}
 .s-small{--sz:.68}.s-big{--sz:1.25}.s-massive{--sz:1.55}
-
 .c-copper{--c1:#d98a5f;--c2:#7a3e21}
 .c-iron{--c1:#9aa3ad;--c2:#4b525a}
 .c-bronze{--c1:#cf9355;--c2:#6c3f17}
@@ -829,19 +830,18 @@ var colorById = {}, sizeById = {}, ANIMALS = {};
   var m = Math.round(1.3*Math.pow(1.107,i)*10)/10;
   COLORS.push({id:n.toLowerCase(),n:n,m:m,w:60/Math.pow(m,1.3),hue:(i*137)%360});
 });
-COLORS.sort(function(a,b){ return a.m-b.m; });
-/* admin only: never rolled, only given with /mutate */
-var ADMIN_COLORS = 'Developer:1000 Moderator:1500 Banhammer:2500 Owner:5000 Genesis:10000 Almighty:25000'.split(' ').map(function(x,i){
-  var p=x.split(':'); return {id:p[0].toLowerCase(),n:p[0],m:+p[1],hue:i*60,admin:true};
+'Lemon:1.4 Ash:1.6 Rust:1.9 Ivory:2.4 Indigo:3.2 Azure:4 Scarlet:4.8 Honey:6 Bubblegum:7.5 Marble:9 Neptune:13 Nova:19 Blood:24 Frostfire:34 Holographic:48 Eldritch:70 Aether:100 Oblivion:140 Ethereal:200 Eternal:300'.split(' ').forEach(function(x,i){
+  var p = x.split(':'), m = +p[1];
+  COLORS.push({id:p[0].toLowerCase(),n:p[0],m:m,w:60/Math.pow(m,1.3),hue:(i*83+20)%360});
 });
+COLORS.sort(function(a,b){ return a.m-b.m; });
 var mutCss = '';
-COLORS.concat(ADMIN_COLORS).forEach(function(c){
+COLORS.forEach(function(c){
   if(c.hue===undefined) return;
   var h=c.hue;
-  mutCss += '.c-'+c.id+'{--c1:hsl('+h+',85%,62%);--c2:hsl('+((h+50)%360)+',75%,22%)'+(c.admin?';box-shadow:inset 0 0 0 3px #fff,0 0 18px hsl('+h+',100%,60%)':'')+'}.t-'+c.id+'{color:hsl('+h+',85%,70%)}';
+  mutCss += '.c-'+c.id+'{--c1:hsl('+h+',85%,62%);--c2:hsl('+((h+50)%360)+',75%,22%)'+'}.t-'+c.id+'{color:hsl('+h+',85%,70%)}';
 });
 document.head.appendChild(document.createElement('style')).textContent = mutCss;
-ADMIN_COLORS.forEach(function(c){ colorById[c.id]=c; });
 COLORS.forEach(function(c){ colorById[c.id]=c; });
 SIZES.forEach(function(s){ sizeById[s.id]=s; });
 WORLDS.forEach(function(w,wi){ w.animals.forEach(function(a){ a.key=w.id+'-'+a.k; a.wi=wi; ANIMALS[a.key]=a; }); });
@@ -1100,15 +1100,50 @@ var EVENTS = [
      c.restore();
    }}
 ];
+/* simple events share one painter. Rows: id|name|icon|accent|r,g,b|mutation|odds weight|power|drift (1 falls, -1 rises)|admin */
+[
+  'blood|Blood Moon|\uD83C\uDF15|#ff3b4e|120,0,20|Bloodmoon|50|19|-1',
+  'rainbowrain|Rainbow Rain|\uD83C\uDF08|#7ad7ff|90,120,255|Spectrum|45|21|1',
+  'meteor|Meteor Shower|\u2604\uFE0F|#ffab5e|60,25,10|Meteorite|40|23|1',
+  'fog|Haunted Fog|\uD83D\uDC7B|#b8c4d6|150,165,185|Ghostly|55|16|-1',
+  'sakura|Blossom Breeze|\uD83C\uDF38|#ff9ec4|255,140,190|Blossom|70|13|1',
+  'deep|Deep Sea|\uD83C\uDF0A|#35d0c8|0,60,110|Abyssal|40|22|-1',
+  'blackhole|Black Hole|\uD83C\uDF00|#a46bff|20,0,45|Singular|25|35|-1',
+  'harvest|Harvest Festival|\uD83C\uDF42|#ffb347|150,80,10|Autumnal|65|14|1',
+  'devday|Developer Day|\uD83D\uDCBB|#3dff8f|0,50,25|Developer|40|1000|1|admin',
+  'modpatrol|Moderator Patrol|\uD83D\uDEE1\uFE0F|#5aa9ff|10,40,90|Moderator|35|1500|-1|admin',
+  'banwave|Ban Wave|\uD83D\uDD28|#ff4444|90,0,0|Banhammer|30|2500|1|admin',
+  'ownervisit|Owner Visit|\uD83D\uDC51|#ffd54a|100,70,0|Owner|25|5000|-1|admin',
+  'creation|Creation|\uD83C\uDF0C|#7df9ff|10,20,70|Genesis|20|10000|-1|admin',
+  'ascension|Ascension|\u26A1|#ffffff|120,110,170|Almighty|15|25000|-1|admin'
+].forEach(function(row){
+  var p = row.split('|'), rgb = p[4], accent = p[3], dir = +p[8], admin = p[9] === 'admin', id = p[5].toLowerCase();
+  EVENTS.push({id:p[0], n:p[1], icon:p[2], accent:accent, admin:admin, tint:'rgba('+rgb+',.18)', cnt:55,
+    mut:{id:id, n:p[5], w:+p[6], m:+p[7]},
+    tile:function(g,rnd,W,H){
+      evFill(g,W,H,'rgba('+rgb+',.3)');
+      evBlobs(g,rnd,W,H,18,[24,55],[10,24],'rgb('+rgb+')',.45);
+      evDots(g,rnd,W,H,90,.7,1.8,accent,.75);
+    },
+    fx:function(c,t,i,W,H){
+      var y = (((h01(i,2)*H + dir*t*(35+h01(i,3)*70)) % H) + H) % H, x = h01(i,1)*W + Math.sin(t+i)*18;
+      c.globalAlpha = .85; c.fillStyle = accent;
+      c.beginPath(); c.arc(x,y,1.2+h01(i,4)*2.6,0,6.2832); c.fill(); c.globalAlpha = 1;
+    }});
+  var css = document.head.appendChild(document.createElement('style'));
+  css.textContent = '.c-'+id+'{--c1:'+accent+';--c2:rgb('+rgb+');box-shadow:inset 0 0 0 '+(admin?'3px #fff':'2px '+accent)+',0 0 14px '+accent+'}.t-'+id+'{color:'+accent+';text-shadow:0 0 8px rgb('+rgb+')}';
+});
+/* admin events never start by themselves, at random or with "all": only by name from the admin bar */
+var PUBLIC_EVENTS = EVENTS.filter(function(e){ return !e.admin; });
 var EV_BY_ID = {}, EV_BY_MUT = {};
 EVENTS.forEach(function(ev){ EV_BY_ID[ev.id] = ev; EV_BY_MUT[ev.mut.id] = ev; colorById[ev.mut.id] = ev.mut; });
 
 /* which events are on right now: the scheduled one (if any) plus any started by command */
-function autoEventIndex(slot){ return Math.floor(rng(slot*7919 + 13)() * EVENTS.length); }
+function autoEventIndex(slot){ return Math.floor(rng(slot*7919 + 13)() * PUBLIC_EVENTS.length); }
 function currentAutoId(now){
   var slot = Math.floor(now/AUTO_EVERY);
   if(now - slot*AUTO_EVERY >= AUTO_LEN || S.evEndedSlot === slot) return null;
-  return EVENTS[autoEventIndex(slot)].id;
+  return PUBLIC_EVENTS[autoEventIndex(slot)].id;
 }
 function activeEvents(now){
   now = now || Date.now();
@@ -1143,8 +1178,8 @@ function findEvent(q){
 }
 function randomEventId(){
   var act = activeEvents().map(function(a){ return a.def.id; });
-  var pool = EVENTS.filter(function(ev){ return act.indexOf(ev.id) === -1; });
-  if(!pool.length) pool = EVENTS;
+  var pool = PUBLIC_EVENTS.filter(function(ev){ return act.indexOf(ev.id) === -1; });
+  if(!pool.length) pool = PUBLIC_EVENTS;
   return pool[(Math.random()*pool.length)|0].id;
 }
 /* args: [name|random|all] [duration]. Duration is minutes (10, 2.5) or with a unit (90s, 5m). No name = random event. */
@@ -1165,7 +1200,7 @@ function resolveEventCmd(bits){
   return {id:id || randomEventId(), mins:mins};
 }
 function startEvents(id, ms){
-  var now = Date.now(), ids = id === 'all' ? EVENTS.map(function(e){ return e.id; }) : [id];
+  var now = Date.now(), ids = id === 'all' ? PUBLIC_EVENTS.map(function(e){ return e.id; }) : [id];
   var before = activeEvents(now).map(function(a){ return a.def.id; }), extended = [];
   if(!S.evManual) S.evManual = {};
   ids.forEach(function(x){
@@ -1286,6 +1321,7 @@ var UPS = [
   {id:'pen',    n:'Bigger pen',    cost:function(l){return upgradeCost(120,1.6,l);},  text:function(l){return 'Pen slots: '+(8+4*l)+' \u2192 '+(12+4*l);}},
   {id:'boost',  n:'Boost speed',   cost:function(l){return upgradeCost(150,1.7,l);},  text:function(l){return 'Boost: x'+boostAt(l).toFixed(2)+' \u2192 x'+boostAt(l+1).toFixed(2)+' paver speed';}},
   {id:'stamina',n:'Stamina',       cost:function(l){return upgradeCost(120,1.55,l);}, text:function(l){return 'Boost lasts '+staminaAt(l)+' \u2192 '+staminaAt(l+1)+' s per run';}}
+  ,{id:'multi', n:'Multi-mutation', max:4, cost:function(l){return [5e6,1e8,2.5e9,5e10][l];}, text:function(l){return l>=4 ? 'Max: 5 mutations (1% chance per catch)' : 'Mutations on a lucky pet: '+(1+l)+' \u2192 '+(2+l)+' (1% chance per catch)';}}
 ];
 var upById = {}; UPS.forEach(function(u){ upById[u.id]=u; });
 
@@ -1327,7 +1363,7 @@ function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&a
 /* ================= state + save ================= */
 function defaultItems(){ return {luckynet:0,flask:0,magnet:0,charm:0,crate:0,egg:0}; }
 var SHOP_ITEMS = [
-  {id:'egg',      n:'Exclusive Egg',     cost:250, desc:'Opened instantly! Rolls 90%, 100%, 200%, or 500% of your best pet with colour & size mutations.'},
+  {id:'egg',      n:'Exclusive Egg',     cost:250, desc:'Opened instantly! Rolls 90%, 100%, 200%, or 500% of your best pet with mutations and sizes.'},
   {id:'luckynet', n:'Lucky Net',         cost:100, desc:'Used instantly on purchase: queues x999 luck for your next catch (stacks with lap luck & charms).'},
   {id:'luck2x',   n:'x2 Luck (5 min)',   cost:40,  desc:'Multiplies your roll luck by x2 for 5 minutes (mutation odds only).'},
   {id:'luck5x',   n:'x5 Luck (5 min)',   cost:90,  desc:'Multiplies your roll luck by x5 for 5 minutes (mutation odds only).'},
@@ -1357,7 +1393,7 @@ var REWARD_STEPS = [
 function defaults(){
   return {
     paw:0, mat:[60,0,0,0,0], road:0, copper:0, items:defaultItems(), adminLuck:null,
-    lv:{shovel:0,crew:0,train:0,luck:0,width:0,speed:0,dice:0,pen:0,boost:0,stamina:0},
+    lv:{shovel:0,crew:0,train:0,luck:0,width:0,speed:0,dice:0,pen:0,boost:0,stamina:0,multi:0},
     adminShovelPerSec:null, adminShovelPerClick:null, pen:[], dex:{}, lap:1, unlocked:0, startWorld:0,
     auto:false, buyMode:1, nextId:1, stats:{caught:0,best:null,bestM:0,laps:0}, savedAt:0,
     /* timed buffs stored as expiry timestamps (ms) */
@@ -1368,14 +1404,13 @@ function defaults(){
   };
 }
 
-/* Uncapped weight roll driven by luck (L^0.35 scaling with tighter variance so higher luck clearly rolls heavier). */
+/* No ceiling, even with no luck: 1 catch in 10 rolls on a long tail, where bigger is rarer but never impossible. Luck shifts everything up. */
 function rollWeight(L, sId){
   var szBase = sId==='massive' ? 3.0 : sId==='big' ? 1.5 : sId==='small' ? 0.6 : 1.0;
-  var effL = Math.max(1, Number(L) || 1);
-  var luckScale = Math.pow(effL, 0.35);
-  var variance = 0.85 + Math.random() * 0.30; /* 0.85x - 1.15x around the luck-based weight */
-  var spike = Math.random() < 0.08 ? (1.25 + Math.random() * 0.75) : 1;
-  return Math.max(0.1, Math.round(szBase * luckScale * variance * spike * 100) / 100);
+  var luckScale = Math.pow(Math.max(1, Number(L) || 1), 0.35);
+  var variance = 0.6 + Math.random() * 0.8;
+  var tail = Math.random() < 0.10 ? Math.pow(1 - Math.random(), -0.7) : 1;
+  return Math.max(0.1, Math.round(szBase * luckScale * variance * tail * 100) / 100);
 }
 function weightMult(wt){
   wt = Number(wt);
@@ -1388,8 +1423,9 @@ function fmtWeight(wt){
   return (wt >= 10 ? wt.toFixed(1) : wt.toFixed(2)) + ' kg';
 }
 /* Pet power: base * world * color * size * uncapped weight multiplier. */
-function calcPower(def, cId, sId, wt){
-  var v = def.base * WORLDS[def.wi].scale * (cId?colorById[cId].m:1) * (sId?sizeById[sId].m:1) * weightMult(wt);
+function calcPower(def, cId, sId, wt, xs){
+  var mm = cId ? [cId].concat(xs||[]).reduce(function(t,id){ return t + colorById[id].m; }, 0) : 1;
+  var v = def.base * WORLDS[def.wi].scale * mm * (sId?sizeById[sId].m:1) * weightMult(wt);
   return Math.round(v*10)/10;
 }
 
@@ -1400,7 +1436,7 @@ function normalizeSave(o){
   s.lv = Object.assign(defaults().lv, o.lv||{});
   UPS.forEach(function(u){
     var l = Math.max(0, Math.floor(Number(s.lv[u.id])||0));
-    s.lv[u.id] = l;
+    s.lv[u.id] = u.max ? Math.min(u.max, l) : l;
   });
   s.copper = Math.max(0, Math.floor(Number(o.copper)||0));
   s.items = Object.assign(defaultItems(), o.items||{});
@@ -1421,11 +1457,12 @@ function normalizeSave(o){
     if(!p.id || seen[p.id]) p.id = ++maxId;
     seen[p.id] = 1;
     p.c = colorById[p.c] ? p.c : null;
+    p.x = (p.c && Array.isArray(p.x)) ? p.x.filter(function(id, i, all){ return colorById[id] && id !== p.c && all.indexOf(id) === i; }).slice(0,4) : [];
     p.sz = sizeById[p.sz] ? p.sz : null;
     p.L = Math.max(1, Number(p.L) || 1);
     p.wt = (p.wt !== undefined && isFinite(Number(p.wt)) && Number(p.wt) > 0) ? Number(p.wt) : 1;
     if(p.pct){ p.pct = Math.max(1, Number(p.pct) || 100); }
-    else { p.p = calcPower(ANIMALS[p.a], p.c, p.sz, p.wt); }
+    else { p.p = calcPower(ANIMALS[p.a], p.c, p.sz, p.wt, p.x); }
   });
   s.nextId = Math.max(Number(s.nextId)||1, maxId+1);
   s.lap = Math.max(1, Math.floor(Number(o.lap)||1));
@@ -1498,17 +1535,21 @@ function sellValue(p){ return Math.max(1, Math.round(p.p*SELL_MULT)); }
 function petName(p){
   var a = ANIMALS[p.a], parts = [];
   if(p.sz) parts.push(sizeById[p.sz].n);
-  if(p.c) parts.push(colorById[p.c].n);
+  if(p.c) parts.push(mutNames(p.c, p.x));
   parts.push(a.n);
   return parts.join(' ');
 }
 function nameClass(p){ return p.c ? 't-'+p.c : ''; }
+function stripes(p){
+  var x = (p && p.x) || [], n = x.length + 1;
+  return x.map(function(id,i){ return '<i class="mix c-'+id+'" style="clip-path:inset(0 0 0 '+(100*(i+1)/n)+'%)"></i>'; }).join('');
+}
 function artHTML(p, px){
   var a = ANIMALS[p.a], cls = ['pet-art'];
   var em = (p && p.e) ? p.e : (a ? a.e : '\uD83D\uDC3E');
   if(p && p.c) cls.push('c-'+p.c);
   if(p && p.sz) cls.push('s-'+p.sz);
-  return '<div class="'+cls.join(' ')+'" style="--a:'+px+'px"><span class="emoji">'+em+'</span></div>';
+  return '<div class="'+cls.join(' ')+'" style="--a:'+px+'px">'+stripes(p)+'<span class="emoji">'+em+'</span></div>';
 }
 
 /* ================= mutation rolls ================= */
@@ -1519,14 +1560,26 @@ function pick(items){
   for(i=0;i<items.length;i++){ r-=items[i].w; if(r<=0) return items[i].id; }
   return items[items.length-1].id;
 }
-function rollColor(L){
-  var items=[{id:null,w:1000}];
-  COLORS.forEach(function(c,i){
-    var exp = 1.75 * ((i + 1) / COLORS.length);
-    items.push({id:c.id,w:c.w*Math.pow(L,exp)});
-  });
-  evMutationItems(L).forEach(function(m){ items.push(m); });
-  return pick(items);
+function colorItems(L){
+  var items = COLORS.map(function(c,i){ return {id:c.id, w:c.w*Math.pow(L, 1.75*(i+1)/COLORS.length)}; });
+  return items.concat(evMutationItems(L));
+}
+function rollColor(L){ return pick([{id:null,w:1000}].concat(colorItems(L))); }
+/* 1% fixed chance (never upgradeable) for a pet to get as many mutations as your Multi-mutation level allows.
+   Event mutations can be part of the mix only while their event is on. */
+var MULTI_CHANCE = 0.01;
+function rollMulti(L){
+  var cId = rollColor(L), max = 1 + S.lv.multi, x = [];
+  if(max < 2 || Math.random() >= MULTI_CHANCE) return {c:cId, x:x};
+  var pool = colorItems(L).filter(function(m){ return m.id !== cId; });
+  function take(){ var id = pick(pool); pool = pool.filter(function(m){ return m.id !== id; }); return id; }
+  if(!cId) cId = take();
+  while(x.length < max-1 && pool.length) x.push(take());
+  return {c:cId, x:x};
+}
+/* event mutations are named first: "Acidic Bronze" */
+function mutNames(c, x){
+  return [c].concat(x||[]).sort(function(a,b){ return (EV_BY_MUT[b]?1:0) - (EV_BY_MUT[a]?1:0); }).map(function(id){ return colorById[id].n; }).join(' ');
 }
 function rollSize(L){
   return pick([{id:null,w:700},{id:'small',w:150},{id:'big',w:120*Math.pow(L,0.3)},{id:'massive',w:30*Math.pow(L,0.6)}]);
@@ -2040,6 +2093,7 @@ function renderPen(){
 
 function plan(u){
   var l = S.lv[u.id];
+  if(u.max && l >= u.max) return {maxed:true, n:0, cost:0, ok:false};
   var want = S.buyMode===0 ? 500 : S.buyMode, n = 0, cost = 0, a = S.paw;
   while(n < want){
     var c = u.cost(l+n);
@@ -2090,7 +2144,7 @@ function refreshUps(){
     var l = S.lv[u.id], pl = plan(u), btn = row.querySelector('.buy');
     row.querySelector('.lvl').textContent = 'Lv ' + l;
     row.querySelector('.up-desc').textContent = u.text(l);
-    var label = fmt(pl.cost) + (pl.n>1 ? '<small>buy '+pl.n+'</small>' : '');
+    var label = pl.maxed ? 'Maxed' : fmt(pl.cost) + (pl.n>1 ? '<small>buy '+pl.n+'</small>' : '');
     if(btn.dataset.label !== label){ btn.innerHTML = label; btn.dataset.label = label; }
     btn.disabled = !pl.ok;
     btn.classList.toggle('afford', pl.ok);
@@ -2308,7 +2362,7 @@ async function openExclusiveEgg(){
     '<p class="eyebrow">Percent pet &middot; Exclusive Egg</p><h2 id="mTitle">'+esc(def.n)+'</h2>'+
     '<div class="catch-top"><div id="mArt">'+artHTML({a:def.key,e:eggEmoji},96)+'</div>'+
     '<div><div class="die" id="die">&#129370;</div><div class="die-sub" id="dieSub">Rolling vs best ('+fmtChance(bestP)+')...</div></div></div>'+
-    '<dl class="mut"><div><dt>Type</dt><dd>Percent Pet</dd></div><div><dt>Percent</dt><dd id="mTier">&mdash;</dd></div><div><dt>Earns</dt><dd id="mEarn">+'+fmtP(earnRate)+'/s</dd></div><div><dt>Colour</dt><dd id="mColor">&mdash;</dd></div><div><dt>Size</dt><dd id="mSize">&mdash;</dd></div><div><dt>Weight</dt><dd id="mWeight">&mdash;</dd></div></dl>'+
+    '<dl class="mut"><div><dt>Type</dt><dd>Percent Pet</dd></div><div><dt>Percent</dt><dd id="mTier">&mdash;</dd></div><div><dt>Earns</dt><dd id="mEarn">+'+fmtP(earnRate)+'/s</dd></div><div><dt>Mutation</dt><dd id="mColor">&mdash;</dd></div><div><dt>Size</dt><dd id="mSize">&mdash;</dd></div><div><dt>Weight</dt><dd id="mWeight">&mdash;</dd></div></dl>'+
     '<div id="mFoot"><p class="skip-hint">Tap anywhere to skip the animation.</p></div>'
   );
   var tok = modalToken;
@@ -2325,8 +2379,8 @@ async function openExclusiveEgg(){
   await sleep(350);
   if(!live()) return;
 
-  var cId = rollColor(effLuck), sId = rollSize(effLuck);
-  await spin(mColor, colorSpinNames(), cId ? colorById[cId].n : 'None', 950);
+  var mr = rollMulti(effLuck), cId = mr.c, sId = rollSize(effLuck);
+  await spin(mColor, colorSpinNames(), cId ? mutNames(cId, mr.x) : 'None', 950);
   mColor.className = cId ? 't-'+cId : '';
   await sleep(250);
   await spin(mSize, ['Small','Normal','Big','Massive'], sId ? sizeById[sId].n : 'Normal', 800);
@@ -2336,8 +2390,8 @@ async function openExclusiveEgg(){
   var wt = rollWeight(effLuck, sId);
   await spin(mWeight, [fmtWeight(wt*0.6), fmtWeight(wt*0.9), fmtWeight(wt*1.25), fmtWeight(wt*1.6)], fmtWeight(wt), 700);
   await sleep(220);
-  var pet = {id:S.nextId++, a:def.key, e:eggEmoji, pct:pctVal, c:cId, sz:sId, wt:wt, L:effLuck, p:targetP};
-  noteEventMut(cId);
+  var pet = {id:S.nextId++, a:def.key, e:eggEmoji, pct:pctVal, c:cId, x:mr.x, sz:sId, wt:wt, L:effLuck, p:targetP};
+  [cId].concat(mr.x).forEach(noteEventMut);
   $('#mArt').innerHTML = artHTML(pet,96);
   $('#mFoot').innerHTML = finalFooter(pet);
   var keep=$('#bKeep'), swap=$('#bSwap'), sell=$('#bSell');
@@ -2494,7 +2548,7 @@ async function doCatch(def){
     '<p class="eyebrow">'+(usedNet?'Lucky Net Activated!':'Touched by the road')+'</p><h2 id="mTitle">'+esc(def.n)+'</h2>'+
     '<div class="catch-top"><div id="mArt">'+artHTML({a:def.key},96)+'</div>'+
     '<div><div class="die" id="die">x?</div><div class="die-sub" id="dieSub">d'+w.die+' &middot; lowest roll x'+lo+'</div></div></div>'+
-    '<dl class="mut"><div><dt>Colour</dt><dd id="mColor">&mdash;</dd></div><div><dt>Size</dt><dd id="mSize">&mdash;</dd></div><div><dt>Weight</dt><dd id="mWeight">&mdash;</dd></div></dl>'+
+    '<dl class="mut"><div><dt>Mutation</dt><dd id="mColor">&mdash;</dd></div><div><dt>Size</dt><dd id="mSize">&mdash;</dd></div><div><dt>Weight</dt><dd id="mWeight">&mdash;</dd></div></dl>'+
     '<div id="mFoot"><p class="skip-hint">Tap anywhere to skip the animation.</p></div>'
   );
   var tok = modalToken;
@@ -2534,8 +2588,8 @@ async function doCatch(def){
     if(!live()) return;
   }
 
-  var cId = rollColor(total), sId = rollSize(total);
-  await spin(mColor, colorSpinNames(), cId ? colorById[cId].n : 'None', 1000);
+  var mr = rollMulti(total), cId = mr.c, sId = rollSize(total);
+  await spin(mColor, colorSpinNames(), cId ? mutNames(cId, mr.x) : 'None', 1000);
   mColor.className = cId ? 't-'+cId : '';
   await sleep(250);
   await spin(mSize, ['Small','Normal','Big','Massive'], sId ? sizeById[sId].n : 'Normal', 850);
@@ -2547,8 +2601,8 @@ async function doCatch(def){
   await sleep(250);
   if(!live()) return;
   /* Pet power is base * world * color * size * uncapped weight multiplier */
-  var pet = {id:S.nextId++, a:def.key, c:cId, sz:sId, wt:wt, L:total, p:calcPower(def,cId,sId,wt)};
-  noteEventMut(cId);
+  var pet = {id:S.nextId++, a:def.key, c:cId, x:mr.x, sz:sId, wt:wt, L:total, p:calcPower(def,cId,sId,wt,mr.x)};
+  [cId].concat(mr.x).forEach(noteEventMut);
   $('#mArt').innerHTML = artHTML(pet,96);
   $('#mFoot').innerHTML = finalFooter(pet);
   var keep=$('#bKeep'), swap=$('#bSwap'), sell=$('#bSell');
@@ -2795,10 +2849,10 @@ function runAdminCommand(raw, fromGlobal){
   if(cmd==='help'){ toast('Commands: /event /eventroll /endevent /addluck /announcement /global /updateannouncement /clearupdate /addasphalt /addconcrete /addsteel /addtitanium /addplasma /setasphalt (and set versions) /addpaw /setpaw /setroad /addcopper /setboost /addboost /setlap /setluck /additem /unlockall /'+Object.keys(ADMIN_LEVELS).join(' /')); return; }
   if(cmd==='mutate'){
     var mc = colorById[(bits[0]||'').toLowerCase()];
-    if(!mc){ toast('Admin mutations: ' + ADMIN_COLORS.map(function(c){ return c.id; }).join(', ')); return; }
+    if(!mc){ toast('Mutations: ' + EVENTS.map(function(e){ return e.mut.id; }).join(', ')); return; }
     var list = S.pen.slice().sort(function(a,b){ return b.p-a.p; });
     if(bits[1]!=='all') list = list.slice(0,1);
-    list.forEach(function(p){ p.c = mc.id; if(!p.pct) p.p = calcPower(ANIMALS[p.a], p.c, p.sz, p.wt); });
+    list.forEach(function(p){ p.c = mc.id; p.x = []; if(!p.pct) p.p = calcPower(ANIMALS[p.a], p.c, p.sz, p.wt); });
     syncPercentPets(); renderAll(); updateHUD(); save(); toast(mc.n + ' applied to ' + list.length + ' pet(s).'); return;
   }
   if(cmd==='unlockall'){ S.unlocked = WORLDS.length-1; renderAll(); updateHUD(); save(); toast('All worlds reached.'); return; }
