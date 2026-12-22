@@ -9,18 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
-<script>
-/* PayPal popup coming back: hand the order to the game window, then close before the game loads here */
-(function(){
-  try {
-    var q = new URLSearchParams(location.search);
-    if (!q.get('token') || !localStorage.getItem('tp_popup')) return;
-    localStorage.removeItem('tp_popup');
-    if (q.get('PayerID')) localStorage.setItem('tp_paid', q.get('token'));
-    window.stop(); window.close();
-  } catch (e) {}
-})();
-</script>
+
 <style>
 :root{
   --bg:#14161a; --panel:#1b1e24; --panel2:#252932; --line:#333844; --fg:#eef0f4; --muted:#a3abb8;
@@ -457,7 +446,6 @@ button{font-family:inherit}
         <div class="reset"><button id="resetBtn" type="button">Reset save</button></div>
       </div>
       <div class="panel" data-panel="shop" hidden>
-        <div class="btn-row" id="copperPacks"><button class="btn copper-buy" data-pack="small">100 Copper &pound;0.99</button><button class="btn copper-buy" data-pack="medium">550 Copper &pound;4.99</button><button class="btn copper-buy" data-pack="large">1,200 Copper &pound;9.99</button></div>
         <div class="pen-head" id="shopHead"></div>
         <div id="shopBuffs"></div>
         <div id="shopList"></div>
@@ -535,14 +523,7 @@ const DEFAULT_FIREBASE_CONFIG = {
 
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'tarmac-pets-default';
 const ADMIN_EMAIL = 'd.khan20101@gmail.com';
-const WORKER_URL = 'https://tarmacpets.d-khan20101.workers.dev';
 const game = window.__tarmacBoot; delete window.__tarmacBoot;
-async function api(path, body) {
-  const res = await fetch(WORKER_URL + path, { method: 'POST', headers: { Authorization: 'Bearer ' + await fbUser.getIdToken() }, body: JSON.stringify(body || {}) });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || 'Payment server error');
-  return data;
-}
 const sessionStartedAt = Date.now();
 let fbApp = null, fbAuth = null, fbDb = null, fbUser = null, cloudEnabled = false;
 let lastSeenCmdId = null;
@@ -633,22 +614,6 @@ window.__tarmacCloud = {
   async logIn() {
     if (!fbAuth) throw new Error('Login is not configured.');
     await signInWithPopup(fbAuth, new GoogleAuthProvider());
-  },
-  async buy(pack) {
-    const popup = window.open('about:blank', 'paypal', 'width=480,height=720');
-    try {
-      const { url } = await api('/create', { pack });
-      if (popup) { localStorage.setItem('tp_popup', '1'); popup.location.href = url; }
-      else { localStorage.removeItem('tp_popup'); location.href = url; }
-    } catch (e) { if (popup) popup.close(); throw e; }
-  },
-  async claim(paidOrder) {
-    const url = new URL(location.href), order = paidOrder || url.searchParams.get('token');
-    if (order) {
-      await api('/capture', { order });
-      history.replaceState(null, '', url.pathname);
-    }
-    return (await api('/claim')).copper;
   },
   async logOut() {
     if (!fbAuth) return;
@@ -3074,24 +3039,10 @@ updateHUD();
 })();
 requestAnimationFrame(loop);
 
-/* smoke-test hook */
-window.addEventListener('storage', function(e){
-  if(e.key !== 'tp_paid' || !e.newValue) return;
-  localStorage.removeItem('tp_paid');
-  window.__tarmacCloud.claim(e.newValue).then(function(n){
-    if(n > 0){ S.copper += n; save(); renderAll(); updateHUD(); toast('Purchased ' + n + ' copper added!'); }
-  }).catch(function(err){ toast(err.message); });
-});
 window.__tarmacBoot = { cmd: runAdminCommand, setAdmin: function(v){
   isAdmin = v; $('#adminBtn').hidden = !v; if(!v) closeAdmin();
 }};
-document.querySelectorAll('#copperPacks button').forEach(function(b){
-  b.addEventListener('click', function(){
-    var u = window.__tarmacCloud && window.__tarmacCloud.getUser();
-    if(!u || u.isAnonymous){ openAccountModal(); return; }
-    window.__tarmacCloud.buy(b.dataset.pack).catch(function(e){ toast(e.message); });
-  });
-});
+
 })();
 </script>
 </body>
