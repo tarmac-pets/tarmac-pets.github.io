@@ -445,6 +445,7 @@ button{font-family:inherit}
         <div class="reset"><button id="resetBtn" type="button">Reset save</button></div>
       </div>
       <div class="panel" data-panel="shop" hidden>
+        <div class="btn-row" id="copperPacks"><button class="btn copper-buy" data-pack="small">100 Copper &pound;0.99</button><button class="btn copper-buy" data-pack="medium">550 Copper &pound;4.99</button><button class="btn copper-buy" data-pack="large">1,200 Copper &pound;9.99</button></div>
         <div class="pen-head" id="shopHead"></div>
         <div id="shopBuffs"></div>
         <div id="shopList"></div>
@@ -457,7 +458,7 @@ button{font-family:inherit}
       </div>
     </aside>
   </main>
-  <footer class="page-foot"><button class="admin-btn" id="adminBtn" type="button">Admin</button></footer>
+  <footer class="page-foot"><button class="admin-btn" id="adminBtn" type="button" hidden>Admin</button></footer>
 </div>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
@@ -489,20 +490,13 @@ button{font-family:inherit}
 <!-- Admin command bar (Ctrl + /) -->
 <div class="admin-overlay" id="adminOverlay" hidden>
   <div class="admin-box" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
-    <div id="adminPinGate">
-      <div class="admin-title" id="adminTitle">Admin PIN required</div>
-      <div class="admin-pin-note">Enter the 7-digit PIN or one-time OTP to unlock the command bar.</div>
-      <input class="admin-input" id="adminPinInput" type="password" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Enter PIN">
-      <div class="admin-err" id="adminPinErr"></div>
-      <div class="admin-foot">Ctrl + / to toggle &middot; Enter to unlock &middot; Esc to close</div>
-    </div>
-    <div id="adminCmdPanel" hidden>
+    <div id="adminCmdPanel">
       <div class="admin-title" id="adminTitle">Admin command bar</div>
       <input class="admin-input" id="adminInput" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /announcement Hello world! Admin">
       <div class="admin-help">
-        <code>/announcement [text] [author]</code><code>/global &lt;cmd&gt;</code><code>/updateannouncement</code><code>/clearupdate</code><code>/addasphalt</code><code>/addconcrete</code><code>/addsteel</code><code>/addtitanium</code><code>/addplasma</code><code>/setasphalt</code><code>/setconcrete</code><code>/setsteel</code><code>/settitanium</code><code>/setplasma</code><code>/addpaw</code><code>/setpaw</code><code>/setroad</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/lucklevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code><code>/event [name|all] [mins]</code><code>/eventroll [mins]</code><code>/endevent [name|all]</code><code>/addluck</code><code>/globalevent</code><code>/globaleventroll</code><code>/globalsetluck</code><code>/globaladdluck</code>
+        <code>/announcement [text] [author]</code><code>/global &lt;cmd&gt;</code><code>/updateannouncement</code><code>/clearupdate</code><code>/mutate &lt;name&gt; [all]</code><code>/addasphalt</code><code>/addconcrete</code><code>/addsteel</code><code>/addtitanium</code><code>/addplasma</code><code>/setasphalt</code><code>/setconcrete</code><code>/setsteel</code><code>/settitanium</code><code>/setplasma</code><code>/addpaw</code><code>/setpaw</code><code>/setroad</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/lucklevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code><code>/event [name|all] [mins]</code><code>/eventroll [mins]</code><code>/endevent [name|all]</code><code>/addluck</code><code>/globalevent</code><code>/globaleventroll</code><code>/globalsetluck</code><code>/globaladdluck</code>
       </div>
-      <div class="admin-foot">Ctrl + / opens this bar &middot; Enter runs a command &middot; Esc closes &middot; OTP unlocks 1 command and resets on close.</div>
+      <div class="admin-foot">Ctrl + / opens this bar &middot; Enter runs a command &middot; Esc closes</div>
     </div>
   </div>
 </div>
@@ -510,7 +504,7 @@ button{font-family:inherit}
 <script type="module">
 /* Firebase optional cloud save & cross-device global broadcast integration */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, signInAnonymously, signInWithCustomToken, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 /* Bump this string every time you push an update to GitHub */
@@ -528,6 +522,15 @@ const DEFAULT_FIREBASE_CONFIG = {
 };
 
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'tarmac-pets-default';
+const ADMIN_EMAIL = 'YOUR_ADMIN_EMAIL@gmail.com';
+const WORKER_URL = 'https://YOUR-WORKER.workers.dev';
+const game = window.__tarmacBoot; delete window.__tarmacBoot;
+async function api(path, body) {
+  const res = await fetch(WORKER_URL + path, { method: 'POST', headers: { Authorization: 'Bearer ' + await fbUser.getIdToken() }, body: JSON.stringify(body || {}) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Payment server error');
+  return data;
+}
 const sessionStartedAt = Date.now();
 let fbApp = null, fbAuth = null, fbDb = null, fbUser = null, cloudEnabled = false;
 let lastSeenCmdId = null;
@@ -542,18 +545,10 @@ try {
     fbDb = getFirestore(fbApp);
     cloudEnabled = true;
 
-    (async () => {
-      try {
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(fbAuth, __initial_auth_token);
-        } else {
-          await signInAnonymously(fbAuth);
-        }
-      } catch (e) {}
-    })();
-
     onAuthStateChanged(fbAuth, (user) => {
       fbUser = user;
+      if (!user) signInAnonymously(fbAuth).catch(() => {});
+      game.setAdmin(!!user && user.emailVerified && user.email === ADMIN_EMAIL);
       if (window.__tarmacAuthChanged) window.__tarmacAuthChanged(user);
       if (user) {
         listenGlobalChannel();
@@ -612,8 +607,8 @@ function listenGlobalChannel() {
           : Number(data.clientTs || 0);
         if (createdMs && createdMs < sessionStartedAt) return;
         lastSeenCmdId = cmdId;
-        if (window.__tarmac && window.__tarmac.cmd) {
-          window.__tarmac.cmd(data.command, true);
+        if (window.__tarmac && game) {
+          game.cmd(data.command, true);
         }
       });
     }, () => {});
@@ -623,15 +618,18 @@ function listenGlobalChannel() {
 window.__tarmacCloud = {
   isEnabled: () => cloudEnabled,
   getUser: () => fbUser,
-  async signUp(email, password) {
-    if (!cloudEnabled || !fbAuth) throw new Error('Cloud save is not configured in this environment. Progress is saved in your browser.');
-    const cred = await createUserWithEmailAndPassword(fbAuth, email, password);
-    return cred.user;
+  async logIn() {
+    if (!fbAuth) throw new Error('Login is not configured.');
+    await signInWithPopup(fbAuth, new GoogleAuthProvider());
   },
-  async logIn(email, password) {
-    if (!cloudEnabled || !fbAuth) throw new Error('Cloud save is not configured in this environment. Progress is saved in your browser.');
-    const cred = await signInWithEmailAndPassword(fbAuth, email, password);
-    return cred.user;
+  async buy(pack) { location.href = (await api('/create', { pack })).url; },
+  async claim() {
+    const url = new URL(location.href), order = url.searchParams.get('token');
+    if (order) {
+      await api('/capture', { order });
+      history.replaceState(null, '', url.pathname);
+    }
+    return (await api('/claim')).copper;
   },
   async logOut() {
     if (!fbAuth) return;
@@ -724,8 +722,6 @@ try {
         hideUpdateAnnouncement();
       } else if (d.type === 'announcement') {
         showCustomAnnouncement(d.text, d.author);
-      } else if (d.type === 'cmd' && d.cmd) {
-        runAdminCommand(d.cmd, true);
       }
     };
   }
@@ -844,6 +840,24 @@ var COLORS = [
 ];
 var SIZES = [{id:'small',n:'Small',m:0.8},{id:'big',n:'Big',m:1.5},{id:'massive',n:'Massive',m:3}];
 var colorById = {}, sizeById = {}, ANIMALS = {};
+/* extra mutations: rarer and stronger further down the list */
+'Tin Clay Moss Coral Slate Jade Brass Pearl Cobalt Topaz Onyx Garnet Quartz Opal Citrine Mint Cherry Peach Lilac Cyber Vapor Sunset Ocean Jungle Candy Storm Ember Glacier Venom Spectral Phantom Radiant Lunar Eclipse Nebula Comet Meteor Quasar Pulsar Supernova Mythic Ancient Titan Dragon Phoenix Angelic Demonic Cosmic Chrono Quantum Antimatter Singularity Multiverse Paradox Infinity Transcendent Primordial Godly'.split(' ').forEach(function(n,i){
+  var m = Math.round(1.3*Math.pow(1.107,i)*10)/10;
+  COLORS.push({id:n.toLowerCase(),n:n,m:m,w:60/Math.pow(m,1.3),hue:(i*137)%360});
+});
+COLORS.sort(function(a,b){ return a.m-b.m; });
+/* admin only: never rolled, only given with /mutate */
+var ADMIN_COLORS = 'Developer:1000 Moderator:1500 Banhammer:2500 Owner:5000 Genesis:10000 Almighty:25000'.split(' ').map(function(x,i){
+  var p=x.split(':'); return {id:p[0].toLowerCase(),n:p[0],m:+p[1],hue:i*60,admin:true};
+});
+var mutCss = '';
+COLORS.concat(ADMIN_COLORS).forEach(function(c){
+  if(c.hue===undefined) return;
+  var h=c.hue;
+  mutCss += '.c-'+c.id+'{--c1:hsl('+h+',85%,62%);--c2:hsl('+((h+50)%360)+',75%,22%)'+(c.admin?';box-shadow:inset 0 0 0 3px #fff,0 0 18px hsl('+h+',100%,60%)':'')+'}.t-'+c.id+'{color:hsl('+h+',85%,70%)}';
+});
+document.head.appendChild(document.createElement('style')).textContent = mutCss;
+ADMIN_COLORS.forEach(function(c){ colorById[c.id]=c; });
 COLORS.forEach(function(c){ colorById[c.id]=c; });
 SIZES.forEach(function(s){ sizeById[s.id]=s; });
 WORLDS.forEach(function(w,wi){ w.animals.forEach(function(a){ a.key=w.id+'-'+a.k; a.wi=wi; ANIMALS[a.key]=a; }); });
@@ -2623,16 +2637,14 @@ function updateAcctBtn(user){
 }
 window.__tarmacAuthChanged = function(user){
   updateAcctBtn(user);
-  if (user && !user.isAnonymous && window.__tarmacCloud) {
-    window.__tarmacCloud.loadState().then(function(data){
-      if (data) {
-        S = normalizeSave(data);
-        syncPercentPets();
-        renderAll(); updateHUD();
-        toast('Cloud save loaded!');
-      }
-    });
-  }
+  if (!user || user.isAnonymous) return;
+  var cloud = window.__tarmacCloud;
+  cloud.loadState().then(function(data){
+    if (data) { S = normalizeSave(data); syncPercentPets(); renderAll(); updateHUD(); toast('Cloud save loaded!'); }
+    return cloud.claim();
+  }).then(function(n){
+    if (n > 0) { S.copper += n; save(); renderAll(); updateHUD(); toast('Purchased ' + n + ' copper added!'); }
+  }).catch(function(e){ toast(e.message); });
 };
 
 function openAccountModal(){
@@ -2656,31 +2668,14 @@ function openAccountModal(){
     return;
   }
   showModal(
-    '<p class="eyebrow">Save Progress</p><h2 id="mTitle">Log In / Sign Up</h2>'+
-    '<p class="final-meta">Sign in to sync your Tarmac Pets save across devices, or keep playing in your browser.</p>'+
-    '<div class="auth-field"><label for="authEmail">Email</label><input class="auth-input" id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>'+
-    '<div class="auth-field"><label for="authPass">Password</label><input class="auth-input" id="authPass" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>'+
-    '<div class="auth-err" id="authErr"></div>'+
-    '<div class="btn-row"><button class="btn primary" id="authLogin">Log In</button><button class="btn" id="authSignup">Sign Up</button></div>'+
-    '<div class="btn-row" style="margin-top:8px"><button class="btn" id="authBrowser">Continue in Browser</button></div>'
+    '<p class="eyebrow">Save Progress</p><h2 id="mTitle">Sign in</h2>'+
+    '<p class="final-meta">Sign in with Google to sync your save and buy copper.</p><div class="auth-err" id="authErr"></div>'+
+    '<div class="btn-row"><button class="btn primary" id="authGoogle">Sign in with Google</button><button class="btn" id="authBrowser">Continue in Browser</button></div>'
   );
-  var emailEl = $('#authEmail'), passEl = $('#authPass'), errEl = $('#authErr');
-  $('#authLogin').addEventListener('click', async function(){
-    errEl.textContent = '';
-    try {
-      await window.__tarmacCloud.logIn(emailEl.value.trim(), passEl.value);
-      hideModal(); toast('Logged in!');
-    } catch (e) { errEl.textContent = e.message || 'Login failed.'; }
+  $('#authGoogle').addEventListener('click', function(){
+    window.__tarmacCloud.logIn().then(hideModal).catch(function(e){ $('#authErr').textContent = e.message; });
   });
-  $('#authSignup').addEventListener('click', async function(){
-    errEl.textContent = '';
-    try {
-      await window.__tarmacCloud.signUp(emailEl.value.trim(), passEl.value);
-      await window.__tarmacCloud.saveState(S);
-      hideModal(); toast('Account created & progress saved!');
-    } catch (e) { errEl.textContent = e.message || 'Sign up failed.'; }
-  });
-  $('#authBrowser').addEventListener('click', function(){ hideModal(); toast('Playing with browser save.'); });
+  $('#authBrowser').addEventListener('click', hideModal);
 }
 acctBtn.addEventListener('click', openAccountModal);
 
@@ -2721,37 +2716,16 @@ $('#annCloseBtn').addEventListener('click', hideCustomAnnouncement);
 annOverlay.addEventListener('pointerdown', function(e){ if(e.target === annOverlay) hideCustomAnnouncement(); });
 
 /* ================= admin command bar (Ctrl + /) ================= */
-var ADMIN_PIN = '0802310';
-var ADMIN_OTP = '231001';
-var adminUnlocked = false;
-var adminOtpSession = false;
-var adminOverlay = $('#adminOverlay'), adminPinGate = $('#adminPinGate'), adminCmdPanel = $('#adminCmdPanel');
-var adminPinInput = $('#adminPinInput'), adminPinErr = $('#adminPinErr'), adminInput = $('#adminInput');
-var ADMIN_LEVELS = {shovellevel:'shovel',helpercrewlevel:'crew',lucklevel:'luck',widerroadlevel:'width',fasterpaverlevel:'speed',loadeddicelevel:'dice',biggerpenlevel:'pen',boostspeedlevel:'boost',boostspeed:'boost',staminalevel:'stamina',traininglevel:'train'};
-function showAdminPanel(){
-  adminPinGate.hidden = true;
-  adminCmdPanel.hidden = false;
-  adminInput.value = '';
+var isAdmin = false;
+var adminOverlay = $('#adminOverlay'), adminInput = $('#adminInput');
+function openAdmin(){
+  if(!isAdmin) return;
+  adminOverlay.hidden = false;
   setTimeout(function(){ adminInput.focus(); }, 0);
 }
-function openAdmin(){
-  adminOverlay.hidden = false;
-  if(adminUnlocked || adminOtpSession){
-    showAdminPanel();
-  } else {
-    adminPinGate.hidden = false;
-    adminCmdPanel.hidden = true;
-    adminPinInput.value = '';
-    adminPinErr.textContent = '';
-    setTimeout(function(){ adminPinInput.focus(); }, 0);
-  }
-}
-function closeAdmin(){
-  adminOverlay.hidden = true;
-  adminPinErr.textContent = '';
-  adminOtpSession = false;
-}
+function closeAdmin(){ adminOverlay.hidden = true; adminInput.value = ''; }
 function runAdminCommand(raw, fromGlobal){
+  if(!fromGlobal && !isAdmin) return;
   var trimmed = String(raw||'').trim();
   if(!trimmed) return;
   var bits = trimmed.split(/\s+/);
@@ -2787,7 +2761,7 @@ function runAdminCommand(raw, fromGlobal){
       if (rcg.error) { toast(rcg.error); return; }
       inner = 'event ' + rcg.id + ' ' + rcg.mins + 'm';
     }
-    if (bc) bc.postMessage({type:'cmd', cmd:inner});
+    
     if (window.__tarmacCloud) window.__tarmacCloud.broadcastCommand(inner);
     runAdminCommand(inner, true);
     toast('Global command sent: /' + inner);
@@ -2835,6 +2809,14 @@ function runAdminCommand(raw, fromGlobal){
   }
   if(cmd==='endevent'){ endEvents((bits[0]||'all').toLowerCase()); return; }
   if(cmd==='help'){ toast('Commands: /event /eventroll /endevent /addluck /announcement /global /updateannouncement /clearupdate /addasphalt /addconcrete /addsteel /addtitanium /addplasma /setasphalt (and set versions) /addpaw /setpaw /setroad /addcopper /setboost /addboost /setlap /setluck /additem /unlockall /'+Object.keys(ADMIN_LEVELS).join(' /')); return; }
+  if(cmd==='mutate'){
+    var mc = colorById[(bits[0]||'').toLowerCase()];
+    if(!mc){ toast('Admin mutations: ' + ADMIN_COLORS.map(function(c){ return c.id; }).join(', ')); return; }
+    var list = S.pen.slice().sort(function(a,b){ return b.p-a.p; });
+    if(bits[1]!=='all') list = list.slice(0,1);
+    list.forEach(function(p){ p.c = mc.id; if(!p.pct) p.p = calcPower(ANIMALS[p.a], p.c, p.sz, p.wt); });
+    syncPercentPets(); renderAll(); updateHUD(); save(); toast(mc.n + ' applied to ' + list.length + ' pet(s).'); return;
+  }
   if(cmd==='unlockall'){ S.unlocked = WORLDS.length-1; renderAll(); updateHUD(); save(); toast('All worlds reached.'); return; }
   if(cmd==='additem'){
     var item = (bits[0]||'').toLowerCase();
@@ -2868,36 +2850,11 @@ function runAdminCommand(raw, fromGlobal){
   } else { toast('Unknown command. Try /help.'); return; }
   renderAll(); updateHUD(); save(); toast('/'+cmd+' applied.');
 }
-adminPinInput.addEventListener('keydown',function(e){
-  if(e.key==='Enter'){
-    e.preventDefault();
-    var code = adminPinInput.value.trim();
-    if(code === ADMIN_PIN){
-      adminUnlocked = true;
-      adminOtpSession = false;
-      adminPinErr.textContent = '';
-      showAdminPanel();
-    } else if(code === ADMIN_OTP){
-      adminOtpSession = true;
-      adminPinErr.textContent = '';
-      showAdminPanel();
-    } else {
-      adminPinErr.textContent = 'Incorrect PIN or OTP.';
-      adminPinInput.select();
-    }
-  } else if(e.key==='Escape'){
-    e.preventDefault();
-    closeAdmin();
-  }
-  e.stopPropagation();
-});
 adminInput.addEventListener('keydown',function(e){
   if(e.key==='Enter'){
     e.preventDefault();
     var command = adminInput.value;
-    var wasOtp = adminOtpSession && !adminUnlocked;
     runAdminCommand(command);
-    if(wasOtp) adminOtpSession = false;
     closeAdmin();
   }
   else if(e.key==='Escape'){ e.preventDefault(); closeAdmin(); }
@@ -3099,7 +3056,16 @@ updateHUD();
 requestAnimationFrame(loop);
 
 /* smoke-test hook */
-window.__tarmac = {S:function(){return S;}, run:function(){return run;}, WORLDS:WORLDS, COLORS:COLORS, doCatch:doCatch, crossGate:crossGate, cmd:runAdminCommand};
+window.__tarmacBoot = { cmd: runAdminCommand, setAdmin: function(v){
+  isAdmin = v; $('#adminBtn').hidden = !v; if(!v) closeAdmin();
+}};
+document.querySelectorAll('#copperPacks button').forEach(function(b){
+  b.addEventListener('click', function(){
+    var u = window.__tarmacCloud && window.__tarmacCloud.getUser();
+    if(!u || u.isAnonymous){ openAccountModal(); return; }
+    window.__tarmacCloud.buy(b.dataset.pack).catch(function(e){ toast(e.message); });
+  });
+});
 })();
 </script>
 </body>
