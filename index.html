@@ -522,8 +522,8 @@ const DEFAULT_FIREBASE_CONFIG = {
 };
 
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'tarmac-pets-default';
-const ADMIN_EMAIL = 'YOUR_ADMIN_EMAIL@gmail.com';
-const WORKER_URL = 'https://YOUR-WORKER.workers.dev';
+const ADMIN_EMAIL = 'd.khan20101@gmail.com';
+const WORKER_URL = 'https://tarmacpets.d-khan20101.workers.dev/';
 const game = window.__tarmacBoot; delete window.__tarmacBoot;
 async function api(path, body) {
   const res = await fetch(WORKER_URL + path, { method: 'POST', headers: { Authorization: 'Bearer ' + await fbUser.getIdToken() }, body: JSON.stringify(body || {}) });
