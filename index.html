@@ -369,6 +369,94 @@ button{font-family:inherit}
   .c-rainbow,.c-prism,.c-aurora,.c-glitch,.c-omega,.c-stardust,.c-mirage,.c-midas,.c-sugarcoated,.die.rolling,.luck-star{animation:none}
 }
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14161b">
+<style>.dock,.sheet-close{display:none}</style>
+<style media="(max-width:900px), (pointer:coarse) and (max-height:600px)">
+/* phones only: full-screen game with overlay menus */
+html,body{height:100%;margin:0;padding:0;overflow:hidden}
+:root{padding:0!important}
+.app{max-width:none;margin:0;padding:0}
+.layout{display:block}
+.stage{position:fixed!important;inset:0;height:auto!important;border:0;border-radius:0;z-index:0}
+.top{position:fixed;z-index:12;left:8px;right:8px;top:calc(6px + env(safe-area-inset-top,0px));margin:0;justify-content:flex-end;pointer-events:none}
+.top .brand-wrap{display:none}
+.top-right{pointer-events:auto;justify-content:flex-end;gap:5px;zoom:.8}
+.hud{top:calc(64px + env(safe-area-inset-top,0px))}
+.evbar{position:fixed;z-index:11;left:8px;right:8px;top:calc(132px + env(safe-area-inset-top,0px));pointer-events:none;justify-content:center}
+.controls{position:fixed;z-index:12;left:8px;right:8px;margin:0 auto;max-width:620px;bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+.controls kbd{display:none}
+.hint,.roll-luck{bottom:calc(230px + env(safe-area-inset-bottom,0px))}
+.sheet-close{display:block}
+.dock{position:fixed;z-index:14;left:8px;right:8px;margin:0 auto;max-width:620px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:6px}
+.dock button{flex:1;position:relative;padding:14px 2px;border-radius:12px;border:1px solid var(--line);background:#14161be6;color:var(--fg);font:800 16px var(--display);text-transform:uppercase}
+.dock button.due::after{content:"";position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--hazard)}
+.side{position:fixed;z-index:20;left:8px;right:8px;margin:0 auto;max-width:620px;top:calc(60px + env(safe-area-inset-top,0px));bottom:calc(66px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column}
+.side.open{display:flex}
+.side .tabs{display:none}
+.panel{flex:1;max-height:none;min-height:0}
+.sheet-close{padding:12px;border:0;border-bottom:1px solid var(--line);background:var(--panel2);color:var(--fg);font:800 16px var(--display);text-transform:uppercase}
+.page-foot{position:fixed;z-index:13;left:8px;top:calc(8px + env(safe-area-inset-top,0px));margin:0}
+/* phone HUD */
+.top{justify-content:center}
+.top-right{justify-content:center;gap:0}
+.pawsign{flex-direction:column;align-items:center;gap:0}
+.hud{top:var(--info,70px);flex-direction:column;align-items:center;gap:2px}
+.hud .chip{background:none;border:0;padding:0;text-align:center;text-shadow:0 1px 3px #000}
+.hud .chip .bar{margin:3px auto;width:150px}
+.hud-next{flex:none;font-size:12px;padding-top:4px}
+.evbar{left:8px;right:auto;top:calc(var(--info,70px) + 70px);flex-direction:column;align-items:flex-start}
+.evchip{pointer-events:auto;padding:6px 8px;gap:6px}
+.evchip::after{content:">";font:800 18px var(--display)}
+.evchip>div{display:none}
+.evbar.open .evchip>div{display:block}
+.evbar.open .evchip::after{content:"<"}
+.controls{display:contents}
+.steer,#roll,#steerL,#steerR{display:none!important}
+.shovel-wrap,#boost{position:fixed;z-index:12;width:118px;bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+.shovel-wrap{right:8px}
+#boost{left:8px}
+.shovel-wrap .btn,#boost{min-height:52px;padding:6px;font-size:14px}
+.shovel-wrap .btn{width:100%}
+.hint{left:0;right:0;margin:auto;width:max-content;max-width:90%;bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+.roll-luck{bottom:calc(175px + env(safe-area-inset-bottom,0px))}
+.dock{left:auto;right:8px;margin:0;gap:4px}
+.dock button{flex:none;padding:10px 9px;font-size:13px}
+.dock .extra{display:none}
+.dock.open .extra{display:block}
+.page-foot{top:50%}
+/* phone: login top right, pawbucks bottom middle, menu centre right */
+.top{left:6px;right:88px;justify-content:flex-start}
+.top-right{justify-content:flex-start;gap:2px}
+.hud-next{display:none}
+body>.acct-btn{position:fixed;z-index:13;right:6px;top:calc(8px + env(safe-area-inset-top,0px));margin:0;padding:10px 14px}
+body>.acct-btn small{display:none}
+body>.acct-btn:not(.signed-in) b{font-size:0}
+body>.acct-btn:not(.signed-in) b::after{content:"Login";font-size:17px}
+body>.acct-btn b{max-width:70px}
+.shovel-wrap,#boost{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+body>.pawsign{position:fixed;z-index:12;left:132px;right:132px;bottom:calc(8px + env(safe-area-inset-bottom,0px));min-height:52px;margin:0;padding:2px;flex-direction:column;justify-content:center;align-items:center;gap:0;overflow:hidden}
+body>.pawsign .sign-label{font-size:10px}
+body>.pawsign .sign-num{font-size:19px}
+body>.pawsign .sign-rate{font-size:10px}
+.hint{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+.roll-luck{bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+.dock{top:50%;bottom:auto;right:0;transform:translateY(-50%);flex-direction:column;align-items:flex-end}
+.dock button{padding:6px 8px;font-size:11px;border-radius:10px 0 0 10px}
+.dock.open button{align-self:stretch;padding:13px 16px;font-size:16px}
+/* phone: one "Park: 0 / 60 m" line, tidy pawbucks, menu behind < */
+.hud .chip:first-child,#hudTank{display:none}
+#hudProg{display:block;font:800 30px/1.1 var(--display);color:#ffd23f;text-shadow:0 2px 0 #000,0 0 8px #000}
+.hud .chip .bar{width:220px;height:10px;border:1px solid #000}
+.evbar{top:calc(var(--info,70px) + 56px)}
+body>.pawsign{flex-flow:row wrap;justify-content:center;align-content:center;align-items:baseline;column-gap:5px;text-align:center}
+body>.pawsign::before,body>.pawsign::after{display:none}
+body>.pawsign>span{margin:0;padding:0;min-width:0}
+body>.pawsign .sign-label{flex:0 0 100%}
+.dock .extra{display:none}
+.dock.open .extra{display:block}
+.dock:not(.open) button{font-size:20px;padding:12px 10px}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1998,8 +2086,8 @@ function updateHUD(){
   lapEl.textContent = 'x' + S.lap;
   var w = WORLDS[run.wi], endY = w.len*PPM;
   $('#hudWorld').textContent = w.name;
-  $('#hudDie').textContent = 'd'+w.die+' luck die \u00b7 run '+fmt(run.total+run.headY/PPM)+' m';
-  $('#hudProg').textContent = Math.min(w.len,Math.floor(run.headY/PPM)) + ' / ' + w.len + ' m';
+  $('#hudDie').textContent = (window.matchMedia('(max-width:900px), (pointer:coarse) and (max-height:600px)').matches ? 'run ' : 'd'+w.die+' luck die \u00b7 run ')+fmt(run.total+run.headY/PPM)+' m';
+  $('#hudProg').textContent = (window.matchMedia('(max-width:900px), (pointer:coarse) and (max-height:600px)').matches ? w.name+': ' : '') + Math.min(w.len,Math.floor(run.headY/PPM)) + ' / ' + w.len + ' m';
   $('#hudBar').style.width = Math.min(100, run.headY/endY*100) + '%';
   $('#hudTank').textContent = fmt(fuel()) + ' ' + fuelName(run.wi).toLowerCase() + ' \u00b7 ' + fmt(fuel()/(burnNow(run.wi)*(boosting() ? boostMult() : 1))) + ' s of rolling';
   var hasNet = (S.items.luckynet || 0) > 0;
@@ -3116,6 +3204,53 @@ window.__tarmacBoot = { cmd: runAdminCommand, setAdmin: function(v){
   isAdmin = v; $('#adminBtn').hidden = !v; if(!v) closeAdmin();
 }};
 
+})();
+</script>
+<script>
+(function(){
+  var phone=window.matchMedia('(max-width:900px), (pointer:coarse) and (max-height:600px)');
+  var side=document.querySelector('.side'), dock=document.createElement('nav'), close=document.createElement('button'), more=document.createElement('button'), current='';
+  dock.className='dock'; close.className='sheet-close'; close.textContent='Close'; side.prepend(close);
+  function shut(){ side.classList.remove('open'); current=''; }
+  close.onclick=shut;
+  more.textContent='<';
+  more.onclick=function(){ more.textContent=dock.classList.toggle('open') ? '>' : '<'; };
+  [['pen','Pen'],['shop','Shop'],['rewards','Rewards'],['worlds','Worlds'],['ups','Upgrades']].forEach(function(t){
+    var b=document.createElement('button'); b.textContent=t[1];
+    b.className='extra';
+    b.onclick=function(){
+      if(current===t[0]){ shut(); return; }
+      document.querySelector('.tab[data-tab="'+t[0]+'"]').click(); side.classList.add('open'); current=t[0];
+    };
+    if(t[0]==='ups') dock.appendChild(more);
+    dock.appendChild(b);
+    if(t[0]==='rewards') setInterval(function(){ var g=document.getElementById('rewBadge'), due=!!g && !g.hidden; b.classList.toggle('due',due); more.classList.toggle('due',due); }, 1000);
+  });
+  document.body.appendChild(dock);
+
+  /* on phones, Login and Pawbucks leave the top row */
+  var movers=['.acct-btn','.pawsign'].map(function(q){
+    var el=document.querySelector(q), mark=document.createComment(q); el.before(mark); return {el:el,mark:mark};
+  });
+  function place(){ movers.forEach(function(m){ if(phone.matches) document.body.appendChild(m.el); else m.mark.after(m.el); }); }
+  phone.addEventListener('change', place); place();
+
+  var ev=document.getElementById('evBar');
+  ev.addEventListener('click', function(){ ev.classList.toggle('open'); });
+
+  /* keep the world title just under the money row */
+  var top=document.querySelector('.top');
+  if(window.ResizeObserver) new ResizeObserver(function(){ document.documentElement.style.setProperty('--info', Math.ceil(top.getBoundingClientRect().bottom+2)+'px'); }).observe(top);
+
+  /* tap the road to start or stop rolling; dragging still steers */
+  var stage=document.getElementById('stage'), down=null;
+  stage.addEventListener('pointerdown', function(e){ down={x:e.clientX,y:e.clientY,t:Date.now()}; });
+  stage.addEventListener('pointerup', function(e){
+    if(phone.matches && down && Date.now()-down.t<250 && Math.hypot(e.clientX-down.x,e.clientY-down.y)<12) document.getElementById('roll').click();
+    down=null;
+  });
+  window.dispatchEvent(new Event('resize'));
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>
 </body>
