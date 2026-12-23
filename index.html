@@ -265,6 +265,13 @@ button{font-family:inherit}
 .t-glitch{color:#00f5d4;text-shadow:-1px 0 #ff006e,1px 0 #8338ec}
 .t-omega{background:linear-gradient(90deg,#fff,#fde047,#f472b6,#818cf8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px #ec489988)}
 
+/* trading */
+.tr-box{background:var(--panel2);border-radius:10px;padding:10px;margin-bottom:8px}
+.tr-row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tr-row .auth-input{flex:1;min-width:0;width:auto}
+.tr-pets{display:grid;gap:4px;max-height:180px;overflow:auto}
+.tr-pets button{text-align:left;white-space:normal}
+
 /* events */
 .evbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .evchip{--ev:#8b97a8;display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:10px;background:var(--panel);border:2px solid var(--ev);box-shadow:0 0 14px color-mix(in srgb,var(--ev) 35%,transparent)}
@@ -520,6 +527,7 @@ body>.pawsign .sign-label{flex:0 0 100%}
         <button class="tab" role="tab" data-tab="shop" aria-selected="false">Shop</button>
         <button class="tab" role="tab" data-tab="rewards" aria-selected="false">Rewards<span class="tab-badge" id="rewBadge" hidden></span></button>
         <button class="tab" role="tab" data-tab="worlds" aria-selected="false">Worlds</button>
+        <button class="tab" role="tab" data-tab="trade" aria-selected="false">Trade<span class="tab-badge" id="trBadge" hidden></span></button>
       </div>
       <div class="panel" data-panel="pen">
         <div class="pen-head" id="penHead"></div>
@@ -542,6 +550,7 @@ body>.pawsign .sign-label{flex:0 0 100%}
       <div class="panel" data-panel="rewards" hidden>
         <div id="rewardsContent"></div>
       </div>
+      <div class="panel" data-panel="trade" hidden><div id="tradeBox"></div></div>
       <div class="panel" data-panel="worlds" hidden>
         <div id="worldList"></div>
       </div>
@@ -594,7 +603,7 @@ body>.pawsign .sign-label{flex:0 0 100%}
 /* Firebase optional cloud save & cross-device global broadcast integration */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, addDoc, serverTimestamp, query, where, getDocs, runTransaction, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 /* Bump this string every time you push an update to GitHub */
 const GAME_VERSION = '1.0.0';
@@ -697,7 +706,65 @@ function listenGlobalChannel() {
   } catch (e) {}
 }
 
+const pub = (...p) => doc(fbDb, 'artifacts', appId, 'public', 'data', ...p);
+const me = () => { if (!fbDb || !fbUser || fbUser.isAnonymous) throw new Error('Sign in with Google first.'); return fbUser.uid; };
+const tradeApi = {
+  /* want = a chosen ID, or null for a random one */
+  async claimId(want) {
+    const uid = me();
+    for (let i = 0; i < 40; i++) {
+      let sid = want;
+      if (!sid) {
+        const len = 1 + Math.floor(Math.random() * 12);
+        sid = '';
+        for (let k = 0; k < len; k++) sid += (k === 0 && len > 1) ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10);
+      }
+      const got = await runTransaction(fbDb, async (tx) => {
+        const prof = await tx.get(pub('profiles', uid));
+        const old = prof.exists() ? prof.data().sid : null;
+        if (old && (!want || old === sid)) return old;
+        const taken = await tx.get(pub('ids', sid));
+        if (taken.exists() && taken.data().owner !== uid) return null;
+        if (!taken.exists()) tx.set(pub('ids', sid), { owner: uid });
+        if (old) tx.delete(pub('ids', old));
+        tx.set(pub('profiles', uid), { sid }, { merge: true });
+        return sid;
+      });
+      if (got) return got;
+      if (want) throw new Error('That ID is taken.');
+    }
+    throw new Error('Could not find a free ID. Try again.');
+  },
+  async publish(pets) { await setDoc(pub('profiles', me()), { pets }, { merge: true }); },
+  async lookup(sid) {
+    me();
+    const id = await getDoc(pub('ids', sid));
+    if (!id.exists()) return null;
+    const prof = await getDoc(pub('profiles', id.data().owner));
+    return { uid: id.data().owner, pets: (prof.exists() && prof.data().pets) || [] };
+  },
+  newTradeId: () => doc(collection(fbDb, 'artifacts', appId, 'public', 'data', 'trades')).id,
+  async send(id, trade) { await setDoc(pub('trades', id), { ...trade, from: me(), status: 'pending', fromDone: false, toDone: false, ts: Date.now() }); },
+  async list() {
+    const uid = me(), col = collection(fbDb, 'artifacts', appId, 'public', 'data', 'trades');
+    const snaps = await Promise.all(['to', 'from'].map((f) => getDocs(query(col, where(f, '==', uid)))));
+    const all = {};
+    snaps.forEach((s) => s.forEach((d) => { all[d.id] = { ...d.data(), id: d.id }; }));
+    return Object.values(all).sort((a, b) => b.ts - a.ts);
+  },
+  async answer(id, status) {
+    me();
+    await runTransaction(fbDb, async (tx) => {
+      const t = await tx.get(pub('trades', id));
+      if (!t.exists() || t.data().status !== 'pending') throw new Error('That trade is no longer open.');
+      tx.update(pub('trades', id), { status });
+    });
+  },
+  async markDone(id, side) { await updateDoc(pub('trades', id), { [side + 'Done']: true }); }
+};
+
 window.__tarmacCloud = {
+  trade: tradeApi,
   isEnabled: () => cloudEnabled,
   getUser: () => fbUser,
   async logIn() {
@@ -1488,7 +1555,7 @@ function defaults(){
     buffs:{luck2x:0, luck5x:0, luck10x:0, shovel2x:0, shovel3x:0, shovel5x:0},
     /* playing rewards session */
     playTime:0, claimedRewards:[],
-    evManual:{}, evEndedSlot:-1
+    evManual:{}, evEndedSlot:-1, tradeLog:[]
   };
 }
 
@@ -2752,6 +2819,146 @@ function endRun(){
   setTimeout(function(){ if(modalOpen) b.focus(); }, 200);
 }
 
+/* ================= user IDs + pet trading ================= */
+var ID_COST = 300, TRADE_MAX = 4;
+var TR = {ready:false, sid:null, list:[], target:null, give:[], want:[], busy:false, sent:''};
+function tapi(){ return window.__tarmacCloud.trade; }
+/* never trust pet data from another player: rebuild it from known values */
+function cleanPet(o){
+  if(!o || !Object.prototype.hasOwnProperty.call(ANIMALS, o.a)) return null;
+  var has = function(t,k){ return typeof k==='string' && Object.prototype.hasOwnProperty.call(t,k); };
+  var p = {id:Number(o.id)||0, a:o.a, c:has(colorById,o.c)?o.c:null, sz:has(sizeById,o.sz)?o.sz:null, x:[],
+    wt:Math.max(0.1,Number(o.wt)||1), L:Math.max(1,Number(o.L)||1)};
+  if(p.c && Array.isArray(o.x)) p.x = o.x.filter(function(id,i,all){ return has(colorById,id) && id!==p.c && all.indexOf(id)===i; }).slice(0,4);
+  if(o.pct){ p.pct = Math.min(500,Math.max(1,Number(o.pct)||100)); if(EGG_EMOJIS.indexOf(o.e)!==-1) p.e = o.e; p.p = Math.max(1,bestPetPower()*p.pct/100); }
+  else p.p = calcPower(ANIMALS[p.a], p.c, p.sz, p.wt, p.x);
+  return p;
+}
+function cleanList(a){ return (Array.isArray(a)?a:[]).map(cleanPet).filter(Boolean); }
+function sig(p){ return [p.a,p.c,p.sz,p.wt,p.pct||0,(p.x||[]).join('.')].join('|'); }
+function pack(p){ return JSON.parse(JSON.stringify(Object.assign({},p,{lock:false}))); }
+var lastPub = '', lastPubAt = 0;
+function publishPen(force){
+  if(!TR.ready || !TR.sid) return;
+  var pets = sortedPen().filter(function(p){ return !p.lock; }).slice(0,200).map(pack), key = JSON.stringify(pets);
+  if(key===lastPub || (!force && Date.now()-lastPubAt<30000)) return;
+  lastPub = key; lastPubAt = Date.now();
+  tapi().publish(pets).catch(function(){ lastPub=''; });
+}
+setInterval(function(){ publishPen(false); }, 5000);
+function addPets(list){ list.forEach(function(p){ p.id = S.nextId++; S.pen.push(p); }); }
+/* apply a finished trade to this pen exactly once */
+async function settle(t){
+  var side = t.from===window.__tarmacCloud.getUser().uid ? 'from' : 'to';
+  if(t.status==='pending' || t[side+'Done']) return;
+  var key = t.id+':'+side;
+  if(S.tradeLog.indexOf(key)===-1){
+    if(side==='from') addPets(cleanList(t.status==='accepted' ? t.want : t.give));
+    else if(t.status==='accepted'){
+      var ids = cleanList(t.want).map(function(p){ return p.id; });
+      S.pen = S.pen.filter(function(p){ return ids.indexOf(p.id)===-1; });
+      addPets(cleanList(t.give));
+    }
+    S.tradeLog = S.tradeLog.concat(key).slice(-500);
+    syncPercentPets(); save(); renderPen();
+  }
+  if(await window.__tarmacCloud.saveState(S)){ await tapi().markDone(t.id, side); t[side+'Done'] = true; }
+}
+async function refreshTrades(){
+  if(!TR.ready) return;
+  if(!TR.sid) TR.sid = await tapi().claimId(null);
+  TR.list = await tapi().list();
+  for(var i=0;i<TR.list.length;i++) await settle(TR.list[i]);
+  publishPen(true); renderTrade();
+}
+/* one trade action at a time */
+async function trRun(fn){
+  if(TR.busy) return;
+  TR.busy = true;
+  try{ await fn(); }catch(e){ toast(e.message || 'Trading failed.'); }
+  TR.busy = false; renderTrade();
+}
+function petLine(p){ return petName(p)+' ('+fmtWeight(p.wt)+')'; }
+function pickList(pets, chosen, attr){
+  return '<div class="tr-pets">'+(pets.map(function(p){ var on = chosen.indexOf(p.id)!==-1;
+    return '<button type="button" class="mini'+(on?' on':'')+'" data-'+attr+'="'+p.id+'">'+esc(petLine(p))+'</button>'; }).join('') || '<p class="empty">No tradeable pets.</p>')+'</div>';
+}
+function renderTrade(){
+  var box = $('#tradeBox'), uid = TR.ready && window.__tarmacCloud.getUser().uid;
+  var incoming = TR.list.filter(function(t){ return t.to===uid && t.status==='pending'; });
+  $('#trBadge').hidden = !incoming.length;
+  if(!TR.ready){ box.innerHTML = '<p class="empty">Sign in with Google (Account button) to get your User ID and trade pets.</p>'; return; }
+  var typed = {}; ['trTo','trNew'].forEach(function(i){ var el = document.getElementById(i); typed[i] = el ? el.value : ''; });
+  var names = function(a){ return esc(cleanList(a).map(petLine).join(', ') || 'nothing'); };
+  var h = '<div class="tr-box">Your User ID: <b>'+esc(TR.sid||'...')+'</b><div class="tr-row"><input class="auth-input" id="trNew" inputmode="numeric" maxlength="12" placeholder="New ID (1-12 digits)"><button class="mini" data-act="id">Change: '+ID_COST+' Copper</button></div></div>';
+  h += '<div class="tr-box"><b>New trade</b><div class="tr-row"><input class="auth-input" id="trTo" inputmode="numeric" maxlength="12" placeholder="Their User ID"><button class="mini" data-act="find">Find</button></div>';
+  if(TR.target){
+    h += '<p>You give (up to '+TRADE_MAX+'):</p>'+pickList(sortedPen().filter(function(p){ return !p.lock; }), TR.give, 'give')+
+      '<p>You want from ID '+esc(TR.target.sid)+' (optional, leave empty to gift):</p>'+pickList(TR.target.pets, TR.want, 'want')+
+      '<div class="tr-row"><button class="mini" data-act="send">Send trade</button></div>';
+  }
+  h += '</div><div class="tr-row"><button class="mini" data-act="refresh">Check for trades</button></div>';
+  h += TR.list.slice(0,30).map(function(t){
+    var mine = t.from===uid, other = esc(String(mine ? t.toSid : t.fromSid));
+    var btns = t.status!=='pending' ? '' : mine ? '<button class="mini" data-cancel="'+esc(t.id)+'">Cancel</button>'
+      : '<button class="mini on" data-accept="'+esc(t.id)+'">Accept</button><button class="mini" data-decline="'+esc(t.id)+'">Decline</button>';
+    return '<div class="tr-box"><b>'+(mine?'To ':'From ')+other+'</b> &middot; '+esc(String(t.status))+'<div>'+(mine?'You give: ':'You get: ')+names(t.give)+'</div><div>'+(mine?'You get: ':'You give: ')+names(t.want)+'</div><div class="tr-row">'+btns+'</div></div>';
+  }).join('');
+  box.innerHTML = h;
+  Object.keys(typed).forEach(function(i){ document.getElementById(i).value = typed[i]; });
+}
+function toggle(arr,id){ var i = arr.indexOf(id); if(i!==-1) arr.splice(i,1); else if(arr.length<TRADE_MAX) arr.push(id); else toast('Up to '+TRADE_MAX+' pets.'); renderTrade(); }
+async function sendTrade(){
+  var gone = S.pen.filter(function(p){ return TR.give.indexOf(p.id)!==-1 && !p.lock; });
+  if(!gone.length) throw new Error('Pick at least one pet to give.');
+  var t = {to:TR.target.uid, toSid:TR.target.sid, fromSid:TR.sid, give:gone.map(pack),
+    want:TR.target.pets.filter(function(p){ return TR.want.indexOf(p.id)!==-1; }).map(pack)};
+  /* offered pets are held by the trade until it is answered */
+  S.pen = S.pen.filter(function(p){ return gone.indexOf(p)===-1; }); syncPercentPets(); save(); renderPen();
+  try{ await tapi().send(tapi().newTradeId(), t); }
+  catch(e){ S.pen = S.pen.concat(gone); syncPercentPets(); save(); renderPen(); throw e; }
+  TR.target = null; TR.give = []; TR.want = [];
+  toast('Trade sent!'); await refreshTrades();
+}
+$('#tradeBox').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if(!b) return;
+  var d = b.dataset;
+  if(d.give) return toggle(TR.give, +d.give);
+  if(d.want) return toggle(TR.want, +d.want);
+  trRun(async function(){
+    if(d.act==='refresh') await refreshTrades();
+    else if(d.act==='send') await sendTrade();
+    else if(d.act==='find'){
+      var sid = $('#trTo').value.trim();
+      if(!/^[0-9]{1,12}$/.test(sid)) throw new Error('User IDs are 1-12 digits.');
+      var found = await tapi().lookup(sid);
+      if(!found) throw new Error('No player has that ID.');
+      if(found.uid===window.__tarmacCloud.getUser().uid) throw new Error('That is your own ID.');
+      TR.target = {sid:sid, uid:found.uid, pets:cleanList(found.pets)}; TR.give = []; TR.want = [];
+    } else if(d.act==='id'){
+      var nid = $('#trNew').value.trim();
+      if(!/^[0-9]{1,12}$/.test(nid)) throw new Error('User IDs are 1-12 digits.');
+      if(nid===TR.sid) throw new Error('That is already your ID.');
+      if(S.copper < ID_COST) throw new Error('You need '+ID_COST+' Copper.');
+      TR.sid = await tapi().claimId(nid);
+      S.copper -= ID_COST; save(); updateHUD(); toast('Your User ID is now '+nid);
+    } else {
+      var id = d.accept || d.decline || d.cancel;
+      var t = TR.list.filter(function(x){ return x.id===id; })[0]; if(!t) return;
+      if(d.accept){
+        var want = cleanList(t.want);
+        var have = want.every(function(w){ return S.pen.some(function(p){ return p.id===w.id && !p.lock && sig(p)===sig(w); }); });
+        if(!have) throw new Error('You no longer have a requested pet, or it is locked.');
+        if(S.pen.length - want.length + cleanList(t.give).length > penCap()) throw new Error('Not enough room in your pen.');
+      }
+      await tapi().answer(id, d.accept ? 'accepted' : d.decline ? 'declined' : 'cancelled');
+      await refreshTrades();
+    }
+  });
+});
+document.querySelector('[data-tab="trade"]').addEventListener('click', function(){ renderTrade(); trRun(refreshTrades); });
+renderTrade();
+
 /* ================= Account (Login / Signup) Modal ================= */
 var acctBtn = $('#acctBtn'), acctLabel = $('#acctLabel');
 function updateAcctBtn(user){
@@ -2765,11 +2972,13 @@ function updateAcctBtn(user){
 }
 window.__tarmacAuthChanged = function(user){
   updateAcctBtn(user);
+  TR.ready = false; TR.sid = null; TR.list = []; TR.target = null; renderTrade();
   if (!user || user.isAnonymous) return;
   var cloud = window.__tarmacCloud;
   cloud.loadState().then(function(data){
     if (data) { S = normalizeSave(data); syncPercentPets(); renderAll(); updateHUD(); toast('Cloud save loaded!'); }
-    return cloud.claim();
+    TR.ready = true; trRun(refreshTrades);
+    return cloud.claim ? cloud.claim() : 0;
   }).then(function(n){
     if (n > 0) { S.copper += n; save(); renderAll(); updateHUD(); toast('Purchased ' + n + ' copper added!'); }
   }).catch(function(e){ toast(e.message); });
@@ -3215,7 +3424,7 @@ window.__tarmacBoot = { cmd: runAdminCommand, setAdmin: function(v){
   close.onclick=shut;
   more.textContent='<';
   more.onclick=function(){ more.textContent=dock.classList.toggle('open') ? '>' : '<'; };
-  [['pen','Pen'],['shop','Shop'],['rewards','Rewards'],['worlds','Worlds'],['ups','Upgrades']].forEach(function(t){
+  [['pen','Pen'],['shop','Shop'],['rewards','Rewards'],['worlds','Worlds'],['ups','Upgrades'],['trade','Trade']].forEach(function(t){
     var b=document.createElement('button'); b.textContent=t[1];
     b.className='extra';
     b.onclick=function(){
