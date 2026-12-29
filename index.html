@@ -3704,10 +3704,16 @@ function givePromo(rewards){
   syncPercentPets(); renderAll(); updateHUD(); save();
   if(egg) openExclusiveEgg();
 }
+/* guests are signed in anonymously behind the scenes, so that does not count */
+function promoSignedIn(){
+  var u = window.__tarmacCloud && window.__tarmacCloud.getUser();
+  return !!u && !u.isAnonymous;
+}
 var promoBusy = false;
 async function redeemPromo(){
   if(promoBusy) return;
   var input = $('#promoInput'), msg = $('#promoMsg'), code = promoCode(input.value);
+  if(!promoSignedIn()){ msg.textContent = 'Sign in with the Account button to redeem codes.'; return; }
   if(!code){ msg.textContent = 'Type a code first (letters and numbers).'; return; }
   promoBusy = true; msg.textContent = 'Checking...';
   try{
@@ -3716,6 +3722,7 @@ async function redeemPromo(){
       if(!window.__tarmacCloud){ msg.textContent = 'Could not check that code. Check your connection and try again.'; return; }
       raw = await window.__tarmacCloud.getPromo(code);
     }
+    if(!promoSignedIn()){ msg.textContent = 'Sign in with the Account button to redeem codes.'; return; }
     var entry = cleanPromo(raw);
     if(!entry){ msg.textContent = 'That code is not valid.'; return; }
     if(promoHas(S.usedCodes, code) && S.usedCodes[code] === entry.id){ msg.textContent = 'You already used that code.'; return; }
