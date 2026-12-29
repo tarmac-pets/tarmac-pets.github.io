@@ -397,6 +397,15 @@ body{background:radial-gradient(900px 500px at 50% -100px,#2b2350,transparent),v
 @media (prefers-reduced-motion:reduce){.jx-gold{animation:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;700;800;900&display=swap">
+<style id="promo">
+#promoBox{margin-top:16px;padding:12px;background:#fff3c4;border:2px solid var(--ink);border-radius:10px;box-shadow:0 3px 0 var(--ink)}
+#promoBox label{display:block;font:400 16px var(--display);margin-bottom:8px}
+.promo-row{display:flex;gap:8px}
+#promoInput{flex:1;min-width:0;margin:0;font-size:16px;text-transform:uppercase;border:2px solid var(--ink);border-radius:8px;padding:8px 10px}
+#promoBtn{flex:none;min-height:44px;padding:8px 14px;background:#4ecb71;color:var(--ink);border:2px solid var(--ink);border-radius:8px;font:400 13px var(--display)}
+#promoMsg{font:800 13px/1.4 var(--body);margin-top:8px}
+#promoMsg:empty{display:none}
+</style>
 <style id="roadcrew">
 /* ===== road-crew theme: daylight, cream panels, ink outlines, hazard stripes ===== */
 :root{--bg:#f3ead8;--panel:#fffaf0;--panel2:#fff;--line:#2b2118;--fg:#2b2118;--muted:#6d5f50;--ink:#2b2118;
@@ -708,6 +717,11 @@ body.sheet-open .side{display:flex}
         <div class="pen-head" id="shopHead"></div>
         <div id="shopBuffs"></div>
         <div id="shopList"></div>
+        <form id="promoBox" autocomplete="off">
+          <label for="promoInput">Promo code</label>
+          <div class="promo-row"><input id="promoInput" class="auth-input" type="text" maxlength="30" spellcheck="false" autocapitalize="characters" placeholder="Enter a code"><button type="submit" class="btn" id="promoBtn">Redeem</button></div>
+          <div id="promoMsg" role="status"></div>
+        </form>
       </div>
       <div class="panel" data-panel="rewards" hidden>
         <div id="rewardsContent"></div>
@@ -762,7 +776,7 @@ body.sheet-open .side{display:flex}
       <div class="admin-title" id="adminTitle">Admin command bar</div>
       <input class="admin-input" id="adminInput" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. /announcement Hello world! Admin">
       <div class="admin-help">
-        <code>/announcement [text] [author]</code><code>/global &lt;cmd&gt;</code><code>/updateannouncement</code><code>/clearupdate</code><code>/mutate &lt;name&gt; [all]</code><code>/addasphalt</code><code>/addconcrete</code><code>/addsteel</code><code>/addtitanium</code><code>/addplasma</code><code>/setasphalt</code><code>/setconcrete</code><code>/setsteel</code><code>/settitanium</code><code>/setplasma</code><code>/addpaw</code><code>/setpaw</code><code>/setroad</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/lucklevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code><code>/event [name|all] [mins]</code><code>/event copperrain [mins]</code><code>/eventroll [mins]</code><code>/endevent [name|all]</code><code>/addluck</code><code>/globalevent</code><code>/globaleventroll</code><code>/globalsetluck</code><code>/globaladdluck</code><code>/multimutationchance reset/[chance]</code>
+        <code>/announcement [text] [author]</code><code>/global &lt;cmd&gt;</code><code>/updateannouncement</code><code>/clearupdate</code><code>/mutate &lt;name&gt; [all]</code><code>/addasphalt</code><code>/addconcrete</code><code>/addsteel</code><code>/addtitanium</code><code>/addplasma</code><code>/setasphalt</code><code>/setconcrete</code><code>/setsteel</code><code>/settitanium</code><code>/setplasma</code><code>/addpaw</code><code>/setpaw</code><code>/setroad</code><code>/addcopper</code><code>/setboost</code><code>/addboost</code><code>/setlap</code><code>/setluck</code><code>/additem</code><code>/unlockall</code><code>/shovellevel</code><code>/helpercrewlevel</code><code>/lucklevel</code><code>/widerroadlevel</code><code>/fasterpaverlevel</code><code>/loadeddicelevel</code><code>/biggerpenlevel</code><code>/boostspeedlevel</code><code>/staminalevel</code><code>/traininglevel</code><code>/setshovelpersec</code><code>/setshovelperclick</code><code>/event [name|all] [mins]</code><code>/event copperrain [mins]</code><code>/promocodeadd CODE thing amount</code><code>/promocoderemove CODE</code><code>/global promocodeadd CODE thing amount</code><code>/eventroll [mins]</code><code>/endevent [name|all]</code><code>/addluck</code><code>/globalevent</code><code>/globaleventroll</code><code>/globalsetluck</code><code>/globaladdluck</code><code>/multimutationchance reset/[chance]</code>
       </div>
       <div class="admin-foot">Ctrl + / opens this bar &middot; Enter runs a command &middot; Esc closes</div>
     </div>
@@ -979,6 +993,18 @@ window.__tarmacCloud = {
         });
       } catch (e) {}
     }
+  },
+  /* promo codes live in one public document, so players who join later can still use them */
+  async setPromo(code, entry) {
+    if (!fbDb || !fbUser) return false;
+    try { await setDoc(pub('system', 'promocodes'), { codes: { [code]: entry } }, { merge: true }); return true; }
+    catch (e) { return false; }
+  },
+  async getPromo(code) {
+    if (!fbDb || !fbUser) throw new Error('offline');
+    const snap = await getDoc(pub('system', 'promocodes'));
+    const codes = (snap.exists() && snap.data().codes) || {};
+    return Object.prototype.hasOwnProperty.call(codes, code) ? codes[code] : null;
   },
   async broadcastUpdate() {
     const id = String(Date.now());
@@ -1942,6 +1968,7 @@ function defaults(){
     /* playing rewards session */
     playTime:0, claimedRewards:[],
     eggDex:{}, giftDate:'', giftDay:0,
+    usedCodes:{}, localCodes:{},
     evManual:{}, evEndedSlot:-1, tradeLog:[]
   };
 }
@@ -1990,6 +2017,8 @@ function normalizeSave(o){
   s.eggDex = (o.eggDex && typeof o.eggDex==='object') ? o.eggDex : {};
   s.giftDate = typeof o.giftDate==='string' ? o.giftDate : '';
   s.giftDay = Math.max(0, Math.floor(Number(o.giftDay)||0));
+  s.usedCodes = (o.usedCodes && typeof o.usedCodes==='object') ? o.usedCodes : {};
+  s.localCodes = (o.localCodes && typeof o.localCodes==='object') ? o.localCodes : {};
   s.buffs = Object.assign({luck2x:0,luck5x:0,luck10x:0,shovel2x:0,shovel3x:0,shovel5x:0}, o.buffs||{});
   s.playTime = Math.max(0, Number(o.playTime)||0);
   s.claimedRewards = Array.isArray(o.claimedRewards) ? o.claimedRewards : [];
@@ -3580,6 +3609,155 @@ window.__tarmacShowAnnouncement = showCustomAnnouncement;
 $('#annCloseBtn').addEventListener('click', hideCustomAnnouncement);
 annOverlay.addEventListener('pointerdown', function(e){ if(e.target === annOverlay) hideCustomAnnouncement(); });
 
+/* ================= promo codes ================= */
+var PROMO_AMOUNT = {paw:'Pawbucks', copper:'Copper', asphalt:'asphalt', luckynet:'Lucky Net', charm:'Fortune Charm'};
+var PROMO_TIMED = {luck2x:'x2 Luck', luck5x:'x5 Luck', luck10x:'x10 Luck', shovel2x:'x2 Shovel', shovel3x:'x3 Shovel', shovel5x:'x5 Shovel'};
+var PROMO_ONCE = {flask:'Stamina Flask', magnet:'Copper Magnet', egg:'Exclusive Egg'};
+var PROMO_ALIAS = {pawbucks:'paw', pawcoins:'paw', coins:'paw', concrete:'asphalt', steel:'asphalt', titanium:'asphalt', plasmafuel:'asphalt', net:'luckynet', stamina:'flask', exclusiveegg:'egg'};
+var PROMO_USAGE = 'Usage: /promocodeadd CODE thing amount (add more with +). Example: /promocodeadd SUMMER copper 500 + pet fox omega massive';
+function promoHas(o,k){ return typeof k==='string' && Object.prototype.hasOwnProperty.call(o,k); }
+function promoCode(s){ s = String(s||'').trim().toUpperCase(); return /^[A-Z0-9_-]{1,30}$/.test(s) && s !== '__PROTO__' ? s : null; }
+function promoNum(s){
+  var m = /^([0-9]*\.?[0-9]+)([kmb])?$/i.exec(String(s).replace(/,/g,''));
+  return m ? Number(m[1]) * ({k:1e3, m:1e6, b:1e9}[(m[2]||'').toLowerCase()] || 1) : NaN;
+}
+function promoAnimal(name){
+  var found = null;
+  Object.keys(ANIMALS).forEach(function(key){ if(ANIMALS[key].k === name || ANIMALS[key].n.toLowerCase().replace(/\s/g,'') === name) found = found || key; });
+  return found;
+}
+/* "copper 500 + pet fox gold massive 2" -> list of rewards, or {error} */
+function parsePromoRewards(words){
+  var groups = [[]], out = [];
+  words.join(' ').toLowerCase().split('+').forEach(function(part){
+    var w = part.trim().split(/\s+/).filter(Boolean);
+    if(w.length) groups.push(w);
+  });
+  groups.shift();
+  if(!groups.length) return {error:PROMO_USAGE};
+  for(var i=0;i<groups.length;i++){
+    var w = groups[i].slice(), name = w.shift();
+    if(promoHas(PROMO_ALIAS, name)) name = PROMO_ALIAS[name];
+    if(name === 'pet'){
+      var a = promoAnimal(w.shift()||''), pet = {t:'pet', a:a, c:null, sz:null, n:1};
+      if(!a) return {error:'Unknown pet. Use a name from the Index, like: pet fox gold massive'};
+      for(var j=0;j<w.length;j++){
+        if(promoHas(colorById, w[j])) pet.c = w[j];
+        else if(promoHas(sizeById, w[j])) pet.sz = w[j];
+        else if(/^\d+$/.test(w[j]) && +w[j] > 0) pet.n = Math.min(20, +w[j]);
+        else return {error:'"'+w[j]+'" is not a mutation, size or amount.'};
+      }
+      out.push(pet);
+    } else if(promoHas(PROMO_AMOUNT, name)){
+      var n = w.length === 1 ? Math.floor(promoNum(w[0])) : NaN;
+      if(!(n >= 1) || !isFinite(n)) return {error:'How much '+name+'? Example: '+name+' 500'};
+      out.push({t:name, n:n});
+    } else if(promoHas(PROMO_TIMED, name)){
+      var mins = w.length ? promoNum(w[0]) : 5;
+      if(w.length > 1 || !(mins > 0)) return {error:'Example: '+name+' 10 (minutes)'};
+      out.push({t:name, n:Math.min(1440, mins)});
+    } else if(promoHas(PROMO_ONCE, name)){
+      if(w.length && !(w.length === 1 && w[0] === '1')) return {error:name+' can only be given once per code.'};
+      if(out.some(function(r){ return r.t === name; })) return {error:name+' is listed twice.'};
+      out.push({t:name, n:1});
+    } else return {error:'Unknown reward "'+name+'". Try: paw, copper, asphalt, pet, egg, luck2x, luck5x, luck10x, shovel2x, shovel3x, shovel5x, luckynet, charm, flask, magnet'};
+  }
+  return {rewards:out};
+}
+/* a code read from the cloud is checked again before anything is given */
+function cleanPromo(e){
+  if(!e || !Array.isArray(e.rewards)) return null;
+  var list = e.rewards.filter(function(r){
+    if(!r) return false;
+    if(r.t === 'pet') return promoHas(ANIMALS, r.a) && r.n >= 1 && r.n <= 20;
+    return (promoHas(PROMO_AMOUNT, r.t) || promoHas(PROMO_TIMED, r.t) || promoHas(PROMO_ONCE, r.t)) && isFinite(r.n) && r.n > 0;
+  });
+  return list.length ? {id:String(e.id||''), rewards:list} : null;
+}
+function promoLabel(r){
+  if(r.t === 'pet') return (r.n > 1 ? r.n+'x ' : '') + (r.sz && promoHas(sizeById,r.sz) ? sizeById[r.sz].n+' ' : '') + (r.c && promoHas(colorById,r.c) ? colorById[r.c].n+' ' : '') + ANIMALS[r.a].n;
+  if(PROMO_TIMED[r.t]) return PROMO_TIMED[r.t]+' ('+r.n+' min)';
+  if(PROMO_AMOUNT[r.t]) return fmt(r.n)+' '+PROMO_AMOUNT[r.t];
+  return PROMO_ONCE[r.t];
+}
+function givePromo(rewards){
+  var now = Date.now(), egg = false;
+  rewards.forEach(function(r){
+    if(r.t === 'paw') S.paw += r.n;
+    else if(r.t === 'copper') S.copper += Math.floor(r.n);
+    else if(r.t === 'asphalt') addFuel(r.n);
+    else if(r.t === 'luckynet' || r.t === 'charm') S.items[r.t] = (Number(S.items[r.t])||0) + Math.floor(r.n);
+    else if(PROMO_TIMED[r.t]) S.buffs[r.t] = Math.max(S.buffs[r.t]||0, now) + Math.min(1440, r.n)*60000;
+    else if(r.t === 'flask'){ run.flaskOn = true; run.stamina = staminaMax(); syncBoostBtn(); }
+    else if(r.t === 'magnet') run.magnetOn = true;
+    else if(r.t === 'egg') egg = true;
+    else if(r.t === 'pet'){
+      for(var i=0;i<Math.floor(r.n);i++){
+        var c = promoHas(colorById, r.c) ? r.c : null, sz = promoHas(sizeById, r.sz) ? r.sz : null;
+        var pet = {id:S.nextId++, a:r.a, c:c, x:[], sz:sz, wt:1, L:1, p:calcPower(ANIMALS[r.a], c, sz, 1)};
+        S.pen.push(pet);
+        var d = S.dex[r.a] || (S.dex[r.a] = {n:0,best:0});
+        d.n++; d.best = Math.max(d.best||0, pet.p);
+      }
+    }
+  });
+  syncPercentPets(); renderAll(); updateHUD(); save();
+  if(egg) openExclusiveEgg();
+}
+var promoBusy = false;
+async function redeemPromo(){
+  if(promoBusy) return;
+  var input = $('#promoInput'), msg = $('#promoMsg'), code = promoCode(input.value);
+  if(!code){ msg.textContent = 'Type a code first (letters and numbers).'; return; }
+  promoBusy = true; msg.textContent = 'Checking...';
+  try{
+    var raw = promoHas(S.localCodes, code) ? S.localCodes[code] : null;
+    if(!raw){
+      if(!window.__tarmacCloud){ msg.textContent = 'Could not check that code. Check your connection and try again.'; return; }
+      raw = await window.__tarmacCloud.getPromo(code);
+    }
+    var entry = cleanPromo(raw);
+    if(!entry){ msg.textContent = 'That code is not valid.'; return; }
+    if(promoHas(S.usedCodes, code) && S.usedCodes[code] === entry.id){ msg.textContent = 'You already used that code.'; return; }
+    if(modalOpen){ msg.textContent = 'Finish your current catch, then try again.'; return; }
+    var pets = entry.rewards.reduce(function(t,r){ return t + (r.t==='pet' ? Math.floor(r.n) : 0); }, 0);
+    if(pets && S.pen.length + pets > penCap()){ msg.textContent = 'You need '+pets+' free pen slot'+(pets>1?'s':'')+' for this code.'; return; }
+    S.usedCodes[code] = entry.id;
+    var got = 'You got: ' + entry.rewards.map(promoLabel).join(', ');
+    givePromo(entry.rewards);
+    input.value = ''; msg.textContent = got; toast('Code redeemed!');
+  } catch(e){
+    msg.textContent = 'Could not check that code. Check your connection and try again.';
+  } finally { promoBusy = false; }
+}
+$('#promoBox').addEventListener('submit', function(e){ e.preventDefault(); redeemPromo(); });
+/* typing a code must not steer, roll or shovel */
+$('#promoInput').addEventListener('keydown', function(e){ e.stopPropagation(); });
+
+/* /promocodeadd and /promocoderemove: this game only, or for everyone with /global */
+function promoCommand(cmd, bits, global){
+  var code = promoCode(bits[0]);
+  var adding = cmd === 'promocodeadd';
+  if(!code){ toast(adding ? PROMO_USAGE : 'Usage: /promocoderemove CODE'); return; }
+  var entry = null;
+  if(adding){
+    var parsed = parsePromoRewards(bits.slice(1));
+    if(parsed.error){ toast(parsed.error); return; }
+    entry = {id:Date.now().toString(36), rewards:parsed.rewards};
+  }
+  if(!global){
+    if(adding) S.localCodes[code] = entry;
+    else if(promoHas(S.localCodes, code)) delete S.localCodes[code];
+    else { toast(code+' is not one of your own codes. For a global code use /global promocoderemove '+code); return; }
+    save(); toast(code + (adding ? ' added (this game only).' : ' removed.'));
+    return;
+  }
+  if(!window.__tarmacCloud){ toast('Not connected, so '+code+' was not changed.'); return; }
+  window.__tarmacCloud.setPromo(code, entry).then(function(ok){
+    toast(ok ? code + (adding ? ' is now live for everyone.' : ' removed for everyone.') : 'Firebase refused the change. Check your Firestore rules.');
+  });
+}
+
 /* ================= admin command bar (Ctrl + /) ================= */
 var isAdmin = false;
 var adminOverlay = $('#adminOverlay'), adminInput = $('#adminInput');
@@ -3618,6 +3796,10 @@ function runAdminCommand(raw, fromGlobal){
       if (bc) bc.postMessage({type:'clearupdate'});
       if (window.__tarmacCloud) window.__tarmacCloud.clearUpdate();
       toast('Update announcement cleared globally.');
+      return;
+    }
+    if (innerCmd === 'promocodeadd' || innerCmd === 'promocoderemove') {
+      promoCommand(innerCmd, inner.split(/\s+/).slice(1), true);
       return;
     }
     /* roll random events once here so every client gets the same one */
@@ -3672,6 +3854,7 @@ function runAdminCommand(raw, fromGlobal){
     startEvents(rc.id, rc.mins*60000);
     return;
   }
+  if(cmd==='promocodeadd' || cmd==='promocoderemove'){ if(!fromGlobal) promoCommand(cmd, bits, false); return; }
   if(cmd==='endevent'){ endEvents((bits[0]||'all').toLowerCase()); return; }
   if(cmd==='help'){ toast('Commands: /event /eventroll /endevent /addluck /announcement /global /updateannouncement /clearupdate /addasphalt /addconcrete /addsteel /addtitanium /addplasma /setasphalt (and set versions) /addpaw /setpaw /setroad /addcopper /setboost /addboost /setlap /setluck /additem /unlockall /multimutationchance reset|[chance]% /'+Object.keys(ADMIN_LEVELS).join(' /')); return; }
   if(cmd==='mutate'){
